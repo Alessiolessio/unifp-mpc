@@ -27,6 +27,17 @@ Use this guide with the [research report](research_report.md), [recordings](vide
 | **Supplemental fixed wall and mismatch** | Fixed wall two development then twelve validation, A/B/C. Robot-foot friction and torso mass/inertia changed separately: 6 development, 54 nominal-prediction and 12 informed runs on six fresh physical starts | Wall loads remained intermittent. Heavy-torso and low-traction closed-loop comparisons changed ordering across tasks. Informed twins separated forecast error from poor selection. | [Fixed wall](supplement_wall.csv) · [Mismatch](supplement_mismatch.csv) · [Model manifest](../artifacts/supplemental/uncertainty/protocol.json) |
 | Inverse effective-target parameterization and telemetry | Offline feasibility on archived winners; six selected deterministic forecast-recording references; video export after control | Inverting the position/force request could violate nominal workspace and slew. No new controller was built. Historical traces lacking winning forecasts cannot supply that signal. | [Inverse feasibility](supplement_inverse.csv) · [Signal definitions](episode_telemetry.md) · [Supplemental handoff](supplemental_results.md) |
 
+## Concurrent state estimator evidence
+
+The decoder study has its own provenance and sample units. Eight free-motion schedules measure state accuracy. Twelve signed force schedules per injection site, each with five paired arms, give 120 validation traces. The higher-amplitude conditions walk. The twenty development traces, reused contact trajectories and forked forecasts contribute engineering or illustrative evidence. They do not add physical scenes to the principal MPC comparison. [Detailed study](cse_evaluation.md) · [Validation manifest](cse_data/validation.json) · [Protocol](cse_data/protocol.md)
+
+| Evidence | Statistical unit and available records |
+|---|---|
+| Strict loading, causal histories and physical force convention | [Model identities and numerical parity](cse_data/parity.json) · [Airborne momentum check](cse_data/impulse.json) · [Raw frames, commands and measured state](../artifacts/cse/raw/) · [Retained encoder and decoder outputs](../artifacts/cse/decoded/) |
+| Free motion and scheduled forces | [Free-motion case metrics](cse_data/free_motion.csv) · [All validation conditions and phases](cse_data/force_conditions.csv) · [Condition-level uncertainty](cse_data/condition_summary.csv) · [Gain, coupling and response times](cse_data/response.csv) · [Paired interventions](cse_data/paired.csv) |
+| Contact and MPC | [Interval and contact-stratum metrics](cse_data/interactions.csv) · [Contact-onset profiles](cse_data/contact_onsets.csv) · [Same-model executed prefixes](cse_data/forecasts.csv) · [Matched commands under mass mismatch](cse_data/mismatch.csv) |
+| Figures and reproduction | [Six figures with captions and data links](cse_evaluation.md#free-motion-state-estimation) · [Vector and raster files](cse_figures/) · [Annotated recordings](video_gallery.md#concurrent-state-estimation) · [Reproduction commands](cse_evaluation.md#reproduction-and-data-contract) · [SHA-256 inventory](cse_data/evidence.sha256) |
+
 ## Statistical and figure files
 
 - [Source table inventory](report_data/source_tables.csv) gives every original CSV in `docs/`, its row count, column count and digest. It indexes derived tables as well as trial data. [Proposed evaluation](final_evaluation.md) documents the pre-freeze planning stage. [Frozen manifest](final_scenes.csv) gives actual assignments.

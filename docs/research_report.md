@@ -32,6 +32,8 @@ This work contributes a native UniFP policy-in-the-loop simulator with delayed d
 
 At 50 Hz the newest 79-element observation enters an oldest-first, zero-padded 32-frame buffer. Frame entries 0–4 contain roll/pitch and body angular velocity; 5–42 hold joint displacements from default and scaled velocities; 43–61 hold the previous action; 62–63 are sine/cosine of a 0.64 s gait clock. Entries 64–78 encode the body velocity, spherical hand target, three zero orientation entries, and virtual hand and torso forces. Angular velocity uses scale 0.25, joint velocity 0.05, requested XY speed 2, yaw rate 0.25 and both virtual forces 0.01. The exported adaptation encoder maps the 2,528 values to 64 latent values. The actor takes the newest frame and that latent and returns 19 joint-position actions. Each target is the joint's default plus 0.25 times its action. Joint names mediate the different policy and MJCF orderings. The actor requires no object pose or force sensor. The high-level planner does use simulator object state and contact measurements. [Export](../tools/export_policy.py) · [Frame, action and joint ordering](../README.md#policy-and-model-contract)
 
+Training also fitted a concurrent state estimator (CSE) decoder to the same 64-value latent. It outputs body-frame torso COM velocity, yaw-relative hand radius/elevation/azimuth, and two independently scheduled external-force vectors. A diagnostic export exposes these 12 values offline. On 41,755 native decision histories its actor output matched production exactly. The training label for force is the hidden disturbance buffer. Object reaction and cable tension enter this study as independently measured physical quantities. [Training labels, timing and parity](cse_evaluation.md)
+
 Four 5 ms MuJoCo steps follow each action. The drives implement joint-specific gains, delayed position targets, angle-dependent knee torque limits and motor saturation. For example, leg PD gains are 120/3 and the recorded knee lag is two physics steps. The seven arm/finger lags are 2, 0, 3, 0, 1, 1 and 3 steps. These states affect whether a contact can be reproduced from a branch. Each native worker has its own MuJoCo data, delay ring, tensors and policy state. Workers share the read-only model and a single-thread-per-inference ONNX Runtime session. Python constructs proposals, scores returned trajectories and chooses the winner. [Drives](../native/plant.h) · [Native trace API](../native/world.cpp)
 
 ### Three ways to request the same interaction
@@ -184,6 +186,14 @@ For fixed **stationary wall contact**, two development starts preceded twelve ne
 ![Measured normal load, finger position and virtual EE input on fixed wall case 5201.](report_figures/fixed_wall.svg)
 
 *Figure 7. A representative fixed hold. The issued virtual input ramps smoothly while measured wall load repeatedly returns to zero. The force acts on the wall along world +X; the virtual input is along yaw-frame X.* [All three held trajectories](../artifacts/supplemental/wall/5201/)
+
+### 5.7 What the learned state estimator can recover
+
+On eight fixed-command free-motion schedules, mean steady-state vector RMSE was **0.029 m/s for torso COM velocity** and **10 mm for finger position**. The finger missed its commanded target by 59 mm RMS over those same steady windows. This difference matters during obstruction: the estimate can track actual motion even while the hand falls short of its goal. [Free-motion errors](cse_data/free_motion.csv)
+
+Twelve paired physical conditions per injection site tested externally applied pulses independently of virtual commands. The finger decoder's whole-episode vector RMSE was 6.31 N versus 7.90 N for a zero estimate. Its incremental gains on the disturbance buffer's X/Y/Z axes were 0.075/0.108/0.721. Only the four finger-Z conditions reached half amplitude, after 0.34–0.38 s. The original simulator yaw-rotated the disturbance and applied it in link-local axes. In walking case 09, +18 N buffer Z therefore acted mostly along world −X. Torso estimates averaged 5.56 N error versus 5.58 N for zero. A visible virtual command changed the actor immediately and shifted the estimated disturbance only slightly. [Physical pulses and command interventions](cse_evaluation.md#estimating-independently-applied-disturbances)
+
+In wall case 5201 the conditioned branch had good loaded direction agreement (mean cosine 0.95), but its estimated load magnitude averaged 4.81 N against 13.38 N physically. During the conditioned tether MPC replay the corresponding magnitudes were 0.18 and 5.52 N. The fixed-goal pushing advantage remains evidence for altered arm coordination and impulse delivery. It does not establish that UniFP measured the contact force accurately. [Contact and selected forecasts](cse_evaluation.md#contact-cable-and-payload-generalization) · [Recordings](video_gallery.md#concurrent-state-estimation)
 
 ## 6. Predictive manipulation
 
@@ -394,7 +404,7 @@ Replanning gives all three arms repeated opportunities to correct position, velo
 
 ## 11. Verification and reproducibility
 
-All 15 figures are available in vector PDF and SVG with PNG previews. The gallery's 31 MP4s were decoded start to finish and indexed by checksum. The [gallery](video_gallery.md) gives treatment, condition, outcome and data provenance for the selected recordings.
+The principal report's 15 figures and the separate estimator study's six figures are available in vector PDF and SVG with PNG previews. The gallery's 34 MP4s were decoded start to finish and indexed by checksum. The [gallery](video_gallery.md) gives treatment, condition, outcome and data provenance for the selected recordings.
 
 The report analysis rescored all 538 frozen trajectories and 54 supplemental ReLIC trajectories at physical tick boundaries, checked endpoint errors, frozen lock digests, 29 frozen groups and all 64 archived paired endpoint means and discordant counts. It independently classified all 132 original, fresh and transferred fixed-goal branch traces at the end of their schedules. The supplemental SHA-256 manifest passed before rendering. One synchronized pulse condition was reproduced only to recover missing time series; all three rows matched its archived numerical measurements. Other new recordings use saved poses or measurements. The statistics and reporting tools write to separate output directories. [Report analysis](../tools/report_statistics.py) · [Tables, inputs and checksums](report_data/) · [Pulse and camera reproduction](../tools/report_recordings.py)
 

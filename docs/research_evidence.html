@@ -25,6 +25,7 @@ h2,h3{break-after:avoid}figure,tr{break-inside:avoid}.table{overflow:visible}th,
 </style></head><body><a class="skip" href="#main">Skip to content</a><header><strong>UniFP-MPC</strong><a href="research_report.html">Research report</a><a href="video_gallery.html">Recordings</a><a href="research_evidence.html">Evidence and reproduction</a></header><div class="frame"><aside><details open><summary>Contents</summary><div class="toc">
 <ul>
 <li><a href="#where-the-evidence-lives">Where the evidence lives</a></li>
+<li><a href="#concurrent-state-estimator-evidence">Concurrent state estimator evidence</a></li>
 <li><a href="#statistical-and-figure-files">Statistical and figure files</a><ul>
 <li><a href="#reading-the-tables">Reading the tables</a></li>
 </ul>
@@ -165,6 +166,34 @@ h2,h3{break-after:avoid}figure,tr{break-inside:avoid}.table{overflow:visible}th,
 <td>Offline feasibility on archived winners; six selected deterministic forecast-recording references; video export after control</td>
 <td>Inverting the position/force request could violate nominal workspace and slew. No new controller was built. Historical traces lacking winning forecasts cannot supply that signal.</td>
 <td><a href="supplement_inverse.csv">Inverse feasibility</a> · <a href="episode_telemetry.md">Signal definitions</a> · <a href="supplemental_results.md">Supplemental handoff</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="concurrent-state-estimator-evidence">Concurrent state estimator evidence</h2>
+<p>The decoder study has its own provenance and sample units. Eight free-motion schedules measure state accuracy. Twelve signed force schedules per injection site, each with five paired arms, give 120 validation traces. The higher-amplitude conditions walk. The twenty development traces, reused contact trajectories and forked forecasts contribute engineering or illustrative evidence. They do not add physical scenes to the principal MPC comparison. <a href="cse_evaluation.html">Detailed study</a> · <a href="cse_data/validation.json">Validation manifest</a> · <a href="cse_data/protocol.md">Protocol</a></p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>Statistical unit and available records</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strict loading, causal histories and physical force convention</td>
+<td><a href="cse_data/parity.json">Model identities and numerical parity</a> · <a href="cse_data/impulse.json">Airborne momentum check</a> · <a href="../artifacts/cse/raw/">Raw frames, commands and measured state</a> · <a href="../artifacts/cse/decoded/">Retained encoder and decoder outputs</a></td>
+</tr>
+<tr>
+<td>Free motion and scheduled forces</td>
+<td><a href="cse_data/free_motion.csv">Free-motion case metrics</a> · <a href="cse_data/force_conditions.csv">All validation conditions and phases</a> · <a href="cse_data/condition_summary.csv">Condition-level uncertainty</a> · <a href="cse_data/response.csv">Gain, coupling and response times</a> · <a href="cse_data/paired.csv">Paired interventions</a></td>
+</tr>
+<tr>
+<td>Contact and MPC</td>
+<td><a href="cse_data/interactions.csv">Interval and contact-stratum metrics</a> · <a href="cse_data/contact_onsets.csv">Contact-onset profiles</a> · <a href="cse_data/forecasts.csv">Same-model executed prefixes</a> · <a href="cse_data/mismatch.csv">Matched commands under mass mismatch</a></td>
+</tr>
+<tr>
+<td>Figures and reproduction</td>
+<td><a href="cse_evaluation.html#free-motion-state-estimation">Six figures with captions and data links</a> · <a href="cse_figures/">Vector and raster files</a> · <a href="video_gallery.html#concurrent-state-estimation">Annotated recordings</a> · <a href="cse_evaluation.html#reproduction-and-data-contract">Reproduction commands</a> · <a href="cse_data/evidence.sha256">SHA-256 inventory</a></td>
 </tr>
 </tbody>
 </table></div>

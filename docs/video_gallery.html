@@ -25,6 +25,7 @@ h2,h3{break-after:avoid}figure,tr{break-inside:avoid}.table{overflow:visible}th,
 </style></head><body><a class="skip" href="#main">Skip to content</a><header><strong>UniFP-MPC</strong><a href="research_report.html">Research report</a><a href="video_gallery.html">Recordings</a><a href="research_evidence.html">Evidence and reproduction</a></header><div class="frame"><aside><details open><summary>Contents</summary><div class="toc">
 <ul>
 <li><a href="#paired-fixed-command-policy-recordings">Paired fixed-command policy recordings</a></li>
+<li><a href="#concurrent-state-estimation">Concurrent state estimation</a></li>
 <li><a href="#closed-loop-experiments">Closed-loop experiments</a></li>
 <li><a href="#reading-and-reproducing-the-recordings">Reading and reproducing the recordings</a></li>
 </ul>
@@ -70,6 +71,34 @@ h2,h3{break-after:avoid}figure,tr{break-inside:avoid}.table{overflow:visible}th,
 <td>Fixed stationary wall, seed 5201, A/B/C</td>
 <td><a href="report_media/wall_5201.mp4">Three cameras</a> · <a href="report_media/fixed_wall.mp4">Command and measured load</a></td>
 <td>Wall face x=0.889 m, heading −0.59°, B ramps to +10 N, C extends 50 mm. Measured mean normal force was 3.95/4.51/4.46 N with 24.7/26.0/26.7% loaded duty. This was a contact characterization without a binary regulation outcome. <a href="research_report.html#pulse-wall">Fixed wall</a> · <a href="../artifacts/supplemental/wall/5201/">Saved branches</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="concurrent-state-estimation">Concurrent state estimation</h2>
+<p>The two walking clips share the physical-only treatment C of the five-arm decoder diagnostic. The cone clip uses Bz of the established MPC experiment. The cursor marks simulated time. The plots show the retained decision-aligned series, including subsequent samples for offline inspection. <a href="cse_evaluation.html">Frame and timing definitions</a></p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Annotated physical replay</th>
+<th>What the decoder saw</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Walking finger pulse, case 01, +18 N buffer X for 1.5 s, no virtual input or optimizer</td>
+<td><a href="report_media/cse_held_ee_01_C.mp4">Finger X response</a></td>
+<td>Incremental gain 0.08. The estimate remained below half amplitude. <a href="cse_data/response.csv">Paired conditions</a></td>
+</tr>
+<tr>
+<td>Walking finger pulse, case 09, +18 N buffer Z for 1.5 s, no virtual input or optimizer</td>
+<td><a href="report_media/cse_held_ee_09_C.mp4">Finger Z response</a></td>
+<td>Incremental gain 0.76. The response reached half amplitude after 0.34 s. In this pose the applied force pointed mainly along world −X. <a href="../artifacts/cse/raw/held_ee_09_C.npz">Measured wrench</a></td>
+</tr>
+<tr>
+<td>Cone 3109, optimizer 311, vertical force Bz</td>
+<td><a href="report_media/cse_mpc_3109_B.mp4">Contact and release</a></td>
+<td>Spot achieved strict release at 9.1 s of control. While physically loaded, the decoder averaged 6.79 N in magnitude against 23.79 N measured on the hand. The clip displays the world-X component and decision-time hand height relative to the command center. <a href="cse_evaluation.html#selected-plans-and-execution-under-mismatch">Trajectory comparison</a></td>
 </tr>
 </tbody>
 </table></div>

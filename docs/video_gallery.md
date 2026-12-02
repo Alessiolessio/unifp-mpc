@@ -13,6 +13,16 @@ Each recording below illustrates a named condition. Counts and uncertainty estim
 | Downward finger pulse, constant virtual command, seed 100, and synchronized pulse, seed 4201, A/B/C | [Paired time traces](report_media/fixed_pulse.mp4) | At 100, physical load was −11.74 N and A/B/C incremental deflections were 42.84/42.80/43.33 mm. At 4201, −10.89 N gave 36.56/36.67/36.90 mm. The time series for 4201 were reproduced and checked against all three archived score rows. No full-body motion is inferred from these heights. [Disturbance measurements](research_report.md#pulse-wall) · [Archived synchronized scores](final_pulse.csv) |
 | Fixed stationary wall, seed 5201, A/B/C | [Three cameras](report_media/wall_5201.mp4) · [Command and measured load](report_media/fixed_wall.mp4) | Wall face x=0.889 m, heading −0.59°, B ramps to +10 N, C extends 50 mm. Measured mean normal force was 3.95/4.51/4.46 N with 24.7/26.0/26.7% loaded duty. This was a contact characterization without a binary regulation outcome. [Fixed wall](research_report.md#pulse-wall) · [Saved branches](../artifacts/supplemental/wall/5201/) |
 
+## Concurrent state estimation
+
+The two walking clips share the physical-only treatment C of the five-arm decoder diagnostic. The cone clip uses Bz of the established MPC experiment. The cursor marks simulated time. The plots show the retained decision-aligned series, including subsequent samples for offline inspection. [Frame and timing definitions](cse_evaluation.md)
+
+| Condition | Annotated physical replay | What the decoder saw |
+|---|---|---|
+| Walking finger pulse, case 01, +18 N buffer X for 1.5 s, no virtual input or optimizer | [Finger X response](report_media/cse_held_ee_01_C.mp4) | Incremental gain 0.08. The estimate remained below half amplitude. [Paired conditions](cse_data/response.csv) |
+| Walking finger pulse, case 09, +18 N buffer Z for 1.5 s, no virtual input or optimizer | [Finger Z response](report_media/cse_held_ee_09_C.mp4) | Incremental gain 0.76. The response reached half amplitude after 0.34 s. In this pose the applied force pointed mainly along world −X. [Measured wrench](../artifacts/cse/raw/held_ee_09_C.npz) |
+| Cone 3109, optimizer 311, vertical force Bz | [Contact and release](report_media/cse_mpc_3109_B.mp4) | Spot achieved strict release at 9.1 s of control. While physically loaded, the decoder averaged 6.79 N in magnitude against 23.79 N measured on the hand. The clip displays the world-X component and decision-time hand height relative to the command center. [Trajectory comparison](cse_evaluation.md#selected-plans-and-execution-under-mismatch) |
+
 ## Closed-loop experiments
 
 | Task and condition | Recording | Outcome and interpretation |

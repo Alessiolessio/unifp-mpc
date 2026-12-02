@@ -13,7 +13,7 @@ from urllib.parse import unquote, urlsplit
 import markdown
 
 DOC = Path(__file__).resolve().parents[1] / "docs"
-PAGES = ("research_report", "video_gallery", "research_evidence")
+PAGES = ("research_report", "video_gallery", "research_evidence", "cse_evaluation")
 STYLE = """
 :root{color-scheme:light;--ink:#162e39;--sea:#176962;--line:#cddad7}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding:1.2rem}

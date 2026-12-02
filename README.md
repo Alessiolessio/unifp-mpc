@@ -6,6 +6,8 @@ The pretrained UniFP-Spot controller pushes a movable box to an XY goal in MuJoC
 
 Read the [illustrated offline report](docs/research_report.html) or its [Markdown edition](docs/research_report.md) for the architecture, fixed-command policy evidence, frozen manipulation benchmarks, physical uncertainty and SUMO comparison. The [evidence and reproduction guide](docs/research_evidence.md) indexes the separate cohorts, raw measurements and regenerated statistics. The [video gallery](docs/video_gallery.md) pairs illustrative successes with failures and matched controls.
 
+The pretrained concurrent state estimator was evaluated separately against MuJoCo ground truth. In eight free-motion schedules its steady hand-position and torso-velocity RMSE averaged 10 mm and 0.029 m/s. Its force response depended strongly on the injection site, axis and duration. The study includes the training frame convention, physical pulse tests, matched controls and archived contact replays. [Illustrated CSE study](docs/cse_evaluation.html) · [Methods, data and reproduction](docs/cse_evaluation.md)
+
 ## Final experimental evaluation
 
 The frozen benchmark contains 538 MPC episodes across general manipulation, heavy-object model mismatch and direct SUMO/ReLIC comparisons. The report includes paired force and matched-target outcomes, planning deadlines, and annotated success and failure recordings. [Final results](docs/final_results.md) · [Methods and reproduction](docs/final_methods.md) · [Episode data](docs/final_trials.csv)
