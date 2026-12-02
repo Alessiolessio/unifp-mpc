@@ -37,11 +37,14 @@ py::array_t<float> infer(const std::string& path, py::array_t<float, py::array::
     return actions;
 }
 
+#include "cse_probe.h"
+
 PYBIND11_MODULE(native_probe, m) {
     if (mj_version() != mjVERSION_HEADER) {
         throw std::runtime_error("MuJoCo headers and runtime differ");
     }
     m.def("infer", &infer);
+    bind_cse(m);
     m.def("set_finger_load_z", [](unifp::World& world, double newtons) {
         // MuJoCo applies xfrc_applied in world axes at the link center of mass.
         world.plant.data->xfrc_applied[6 * world.finger + 2] = newtons;
