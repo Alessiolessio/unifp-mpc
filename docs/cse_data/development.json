@@ -1,0 +1,82 @@
+{
+  "on_tick": 70,
+  "off_tick": 145,
+  "end_tick": 220,
+  "treatments": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E"
+  ],
+  "conditions": [
+    {
+      "family": "ee",
+      "case": 0,
+      "axis": 0,
+      "physical_N": 9.0,
+      "virtual_N": -12,
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "xyz": [
+        0.32,
+        -0.045,
+        0.07
+      ]
+    },
+    {
+      "family": "ee",
+      "case": 1,
+      "axis": 2,
+      "physical_N": 9.0,
+      "virtual_N": 12,
+      "velocity": [
+        0.25,
+        -0.065,
+        0.0
+      ],
+      "xyz": [
+        0.335,
+        -0.036,
+        0.07800000000000001
+      ]
+    },
+    {
+      "family": "base",
+      "case": 0,
+      "axis": 0,
+      "physical_N": 9.0,
+      "virtual_N": -16,
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "xyz": [
+        0.32,
+        -0.045,
+        0.07
+      ]
+    },
+    {
+      "family": "base",
+      "case": 1,
+      "axis": 2,
+      "physical_N": 1.0,
+      "virtual_N": 16,
+      "velocity": [
+        0.25,
+        -0.065,
+        0.0
+      ],
+      "xyz": [
+        0.335,
+        -0.036,
+        0.07800000000000001
+      ]
+    }
+  ]
+}

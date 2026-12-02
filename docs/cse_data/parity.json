@@ -1,0 +1,28 @@
+{
+  "synthetic": {
+    "latent": 4.76837158203125e-06,
+    "decoder": 1.9073486328125e-06,
+    "action": 4.76837158203125e-06,
+    "production": 0.0
+  },
+  "source_recordings": {
+    "free_space_x_reset_verified/traces/seed_0_walk.npz latent": 7.152557373046875e-07,
+    "free_space_x_reset_verified/traces/seed_0_walk.npz raw_decoder": 3.8370490074157715e-07,
+    "wall_clearance_verified/traces/seed_0_x_+20N_force.npz latent": 5.364418029785156e-07,
+    "wall_clearance_verified/traces/seed_0_x_+20N_force.npz raw_decoder": 3.650784492492676e-07
+  },
+  "native": {
+    "latent": 9.5367431640625e-07,
+    "decoder": 7.152557373046875e-07,
+    "action": 2.86102294921875e-06,
+    "production": 0.0,
+    "live": 0.0
+  },
+  "ticks": 41755,
+  "iteration": 5300,
+  "checkpoint_sha256": "81ba5bafc4535c4e457cc38bb2b8f882e2b54e0a892b89466c81f502bf8f6106",
+  "production_sha256": "4b1f0b65467b3f85cef03f97a77f79988da138cc627d2219f909a87100a2c060",
+  "diagnostic_sha256": "f3d51eb8084f0d60fc42bb3d7eccd816eb3c830764b4fa9775313cdc64c39b07",
+  "torch": "2.11.0+cu130",
+  "onnxruntime": "1.26.0"
+}

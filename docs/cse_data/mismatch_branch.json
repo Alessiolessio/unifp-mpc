@@ -1,0 +1,12 @@
+{
+  "case": 3410,
+  "seed": 311,
+  "mode": "Cz",
+  "model_mass_kg": [
+    3.36,
+    4.2
+  ],
+  "start_tick": 155,
+  "replan": 21,
+  "steps": 50
+}
