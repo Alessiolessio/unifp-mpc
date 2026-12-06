@@ -1,0 +1,17 @@
+% !TeX root = ../main.tex
+\begin{tikzpicture}[font=\small]
+\node[anchor=south west,inner sep=0] (camera) at (0,0)
+  {\includegraphics[width=7.8cm]{spot-side.png}};
+\begin{scope}[x={(camera.south east)},y={(camera.north west)}]
+\foreach \u/\v/\ly/\name in {
+ .66/.84/.89/{Six arm joints},
+ .855/.585/.64/{One finger joint},
+ .38/.49/.365/{Floating torso},
+ .59/.12/.11/{Twelve leg joints}}{
+ \draw[white,line width=2.0pt] (\u,\v)--(.98,\ly);
+ \draw[black,line width=.6pt] (\u,\v)--(.98,\ly)--(1.03,\ly);
+ \filldraw[fill=white,draw=black] (\u,\v) circle (1.7pt);
+ \node[anchor=west] at (1.04,\ly) {\name};
+}
+\end{scope}
+\end{tikzpicture}

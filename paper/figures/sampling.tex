@@ -1,0 +1,15 @@
+% !TeX root = ../main.tex
+\begin{tikzpicture}[font=\small,>=Stealth,box/.style={draw=teal!60!black,fill=teal!5,rounded corners=2pt,align=center,text width=3.25cm,minimum height=1.1cm},wire/.style={->,thick,draw=black!70}]
+\node[box] (shift) at (0,0) {Shift incumbent and distribution};
+\node[box] (draw) at (4.5,0) {Draw bounded knots and anchor first knot};
+\node[box] (inter) at (9,0) {Interpolate commands at policy ticks};
+\node[box] (select) at (9,-2) {Discard ineligible rollouts and rank};
+\node[box] (elite) at (4.5,-2) {Fit elite moments for next distribution};
+\node[box] (exec) at (9,-3.8) {Execute lowest-cost evaluated prefix};
+\draw[wire] (shift) -- (draw);
+\draw[wire] (draw) -- (inter);
+\draw[wire] (inter) -- (select);
+\draw[wire] (select) -- (elite);
+\draw[wire] (select) -- (exec);
+\draw[wire] (elite.west) -| (shift.south);
+\end{tikzpicture}

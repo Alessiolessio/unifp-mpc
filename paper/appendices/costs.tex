@@ -1,0 +1,22 @@
+% !TeX root = ../main.tex
+\chapter{Task costs and search constraints}\label{app:costs}
+\section{Box approach and settlement}
+Let $g$ be the final box XY goal, $b_0$ the current position and $b_H$ the predicted endpoint. Write $T=\|b_H-g\|^2$ and $L=\max(\|g-b_0\|^2,0.015^2)$ in square metres. The bounded mobile objective has the form
+\begin{equation}
+ J_{\mathrm{box}}=T+\frac{LG}{L+G}.
+\end{equation}
+Here $G$ collects the weighted squared hand approach error and the squared shortage of forward working distance for the arm. The face target is obtained by intersecting the backwards goal ray with the yawed square box footprint and raising the point by 0.125~m relative to the box center. Outside the radius, approach is weighted by 0.05. The guided term is nonnegative, can distinguish candidates that have yet to move the object and cannot exceed $L$ after bounding. Nonhand robot--box contact invalidates a mobile trajectory. A small objective at one forecast endpoint does not imply the executed half-second hold.
+
+\section{Cone support and withdrawal}
+For predicted cone axis $n_i$ let $a_i=n_i\cdot e_z$. The buffered release objective averages $1-a_i$ and adds 0.005 times mean approach term. Below the upright threshold the approach term is finger proximity; above it the term is 0.30 times the hand contact duty. Minimum chassis--cone clearance $d_{\min}$ contributes $0.02[\max(0,1-d_{\min}/0.04)]^2$ with distances in metres. Unintended body contact invalidates a candidate. Development alternatives used a plate-access distance and different proposal distributions. A scalar alignment cost by itself cannot express the hand-free release endpoint.
+
+\section{Towing, wall motion and walking}
+The towing reference advances from the current box toward the goal at 0.23~m/s and saturates at the destination. For predicted box errors $e_i$ relative to this local path,
+\begin{equation}
+ J_{\mathrm{tow}}=\tfrac12\left(\tfrac1H\sum_{i=1}^H\|e_i\|^2+\|e_H\|^2\right)+J_{\mathrm{bearing}}.
+\end{equation}
+The bearing term encourages a final eye-to-hitch horizontal vector pointing along the desired pull, with length determined by cable span and vertical separation. It fades as the box approaches within 0.15~m. Direct box contact and a blocked taut segment are excluded. This guidance gives the planner a way to rank slack-taking motions before the box moves.
+
+The wall objective averages squared measured normal-force error relative to the setpoint and scores hand-to-face gap and base-position error. The revised slide adds a terminal heading chord penalty scaled by $15^\circ$ and a tangential finger--base offset penalty scaled by 0.08~m. The loaded-walk objective scores body progress and path tracking with a neutral arm. These tasks reuse the policy interface while changing the measurements that determine which candidate is productive.
+
+\plate{contact_failures}{Contact location, reach saturation and cable clearance}{Left: signed angular impulse versus axial contact position on outward cone 82. Center: oblique box 62 drift and finger radius saturation. Right: eligible candidates remaining during a steep tow. Each panel diagnoses a particular failure mechanism on selected trajectories.}{archived contact and candidate telemetry}

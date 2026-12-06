@@ -1,0 +1,15 @@
+% !TeX root = ../main.tex
+\begin{otherlanguage}{brazil}
+\begin{resumo}[Resumo estendido]
+\AbstractRecord{Trabalho de Conclusão de Curso}
+Um robô pode empurrar uma caixa até o destino e deixá-la em movimento. Esta monografia investiga em quais condições um comando virtual de força produz um comportamento útil além do obtido com um comando equivalente de posição ou velocidade. O trabalho adapta o planejamento preditivo empregado no SUMO a uma implementação independente da política de corpo inteiro UniFP para o robô quadrúpede Spot com braço manipulador.
+
+A partir do estado de execução, o controlador simula em paralelo sequências de comandos com uma política congelada. Cada ramo preserva as 32 observações mais recentes, a ação anterior, a fase da marcha e os atrasos dos atuadores. O movimento do objeto e as reações de contato em MuJoCo determinam a escolha da sequência cujo início será executado.
+
+O experimento compara duas representações do mesmo alvo atingível. No empurrão com duração de três segundos, um comando virtual de 12~N corresponde a um deslocamento de 60~mm no alvo da mão. Mesmo antes do primeiro contato, as ações articulares e as trajetórias da mão diferiram. Para uma caixa de 1~kg e um destino fixado a 50~mm, o comando condicionado terminou com a caixa estabilizada em cinco de doze posições iniciais do primeiro conjunto e em três de doze de um novo conjunto. O comando ordinário de alvo equivalente não atingiu esse critério ao término das sequências. No novo conjunto, um ajuste ordinário calibrado em dados de desenvolvimento recuperou quase toda a precisão média final. Tanto o comando condicionado quanto o calibrado atingiram uma permanência válida em algum instante em sete das doze posições. Ao final, os totais foram três e zero. A repetição com 1,5~kg nas mesmas posições preservou a vantagem de estabilização terminal.
+
+No planejamento com realimentação, a mesma política realizou empurrões, ergueu e soltou cones e transportou caixas por um cabo. O condicionamento vertical liberou cones em 20 de 24 execuções, contra 18 com o deslocamento ordinário equivalente. A incerteza entre cenários e as falhas com objetos mais pesados limitam a generalização. Em condições de tempo de planejamento comparável, o SUMO/ReLIC estabilizou mais caixas e o UniFP ordinário completou mais liberações de cones. O estimador aprendido apresentou boa localização da mão, mas sua resposta a perturbações físicas dependeu da direção e apresentou atraso. Nas simulações, o benefício mais consistente foi a estabilização após um empurrão de duração fixa.
+
+\textbf{Palavras-chave:} Loco-manipulação. Controle preditivo. Condicionamento por força. Dinâmica de contato. Robôs quadrúpedes.
+\end{resumo}
+\end{otherlanguage}

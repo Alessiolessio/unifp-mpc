@@ -1,0 +1,92 @@
+% !TeX root = ../main.tex
+\chapter{System design}\label{ch:design}
+\section{One replan}
+\diag{overview}{One UniFP-MPC update}{Information flow at a planning boundary. The goal enters the task score. All candidates start from the executed state. Only the selected high-level command prefix returns to the live plant.}
+At the start of Figure~\ref{fig:overview}, the physical state contains the actual robot and object poses and velocities. Python constructs candidate command schedules. Each native prediction lane converts world requests into policy commands using its own simulated base pose, evaluates the policy, applies motor torques and integrates contact. Python receives candidate trajectories with object motion, robot geometry and measured loads. It evaluates a task cost and selects an eligible trajectory. The live controller interprets the selected commands anew using the live pose. This last conversion matters when prediction and execution use different physical parameters.
+
+\section{The pretrained Spot controller}
+The published UniFP work studied B2-Z1 and G1 \cite{unifp}. The student policy here comes from the independent UniFP-Spot implementation \cite{spot}. Its iteration-5300 checkpoint was trained with PPO, command tracking, regularization and concurrent state estimation. Training rewarded hand position and base velocity relative to force-adjusted references. Virtual requests were visible to the actor. External disturbances could affect the robot without appearing as an explicit command. The critic had access to 459 privileged quantities during training. Planning uses the deployed student with fixed parameters.
+
+\diag{policy}{Inference and offline decoding}{The current frame reaches the actor both directly and through the history encoder. The decoder reads the same latent offline. Object state and measured contact enter the planner separately.}
+Let $o_t\in\mathbb{R}^{79}$ be the pre-action observation after the new command has been issued. A first-in, first-out window $H_t=(o_{t-31},\ldots,o_t)$ starts with zeros for unavailable frames. The policy computes
+\begin{equation}
+ z_t=E_\theta(\operatorname{vec} H_t),\qquad
+ a_t=\pi_\theta(o_t,z_t),\qquad \hat y_t=D_\theta(z_t).
+ \label{eq:policy}
+\end{equation}
+The encoder accepts 2,528 values and produces 64. The actor maps the current 79 values and the latent to 19 joint actions. Encoder and actor each have hidden widths 512, 256 and 128, ELU nonlinearities and linear output layers. The decoder uses hidden widths 128 and 64 and 12 linear outputs. Its supervised groups are torso velocity, hand position in spherical coordinates and two three-component disturbance buffers. Training updated the encoder through the actor and an auxiliary supervised objective. The deployed ONNX graph contains the first two maps in Eq.~\eqref{eq:policy}. A separate graph evaluates the third for the diagnostics in Chapter~\ref{ch:policy}.
+
+The observation includes roll and pitch, body angular velocity, joint displacements from the default posture, joint velocities, the previous action and a periodic gait signal. Its command fields contain the base rates, hand position, zero hand orientation entries and two virtual force vectors. Appendix~\ref{app:contract} gives the layout and scales. At export, the trained encoder and actor were assembled as a single float32 ONNX graph (opset 18) with a flattened history input and a 19-action output. C++ binds the worker’s history buffer directly to a reusable input tensor. The object pose, its destination and solved hand loads are absent from this vector. Their influence on the action is indirect, through the planner's issued request and the physical response observed in later frames.
+
+\section{Mechanical plant and measurements}
+\begin{figure}[htbp]\centering
+\caption[Simulated Spot and its actuated joints]{The floating torso is supported by four three-joint legs. Six arm joints and a finger joint complete the 19 policy outputs. Markers indicate the robot structures associated with each group.}\label{fig:robot}
+\input{figures/robot}\par{\footnotesize Source: ordinary standing payload replay, condition 100, video time 1.2~s.}
+\end{figure}
+The MuJoCo Spot model in Figure~\ref{fig:robot} uses Judo kinematics, with inertial parameters checked against the Spot asset. Named joints align policy, actuator, generalized position and velocity indices. Each joint reference is its default plus $0.25a_{t,j}$ radians after the action clip. A target remains in effect over four 5~ms substeps. At each substep the drive reads the delayed target assigned to that joint, evaluates proportional and derivative terms and clips effort. The leg gains are 120~N\,m/rad and 3~N\,m\,s/rad. The knee effort envelope changes with angle. The hips have no recorded target lag, the knees have two substeps, and the arm/finger lags range from zero to three. Reconstructing a joint pose without the queued targets would leave the next torque undetermined. Eight convex hand/wrist hulls improve the description of the finger and jaw where loads are delivered.
+
+At each substep MuJoCo returns a solved wrench in the local contact frame. With contact-frame axes stored as rows of $C_s$, the signed resultant on the object is
+\begin{equation}
+ f^W_s=\sum_{c\in\mathcal{H}_s}\epsilon_c C_{s,c}^{\mathsf T}f^c_{s,c},
+ \qquad \bar f^W_t=\tfrac14\sum_{s=1}^{4}f^W_s .
+ \label{eq:reaction}
+\end{equation}
+The set $\mathcal H_s$ includes distal wrist and finger contacts with the object. The sign $\epsilon_c$ selects the force acting on that object. A missing contact contributes zero. The cross-system impulse measure integrates $\|\bar f^W_t\|$ over the 20~ms policy intervals. A signed downrange impulse instead integrates the projection on the push direction. Nonhand contacts accumulate a separate sum of force magnitudes at substep resolution. Tether tension comes from the unilateral length constraint. The distinction between an active solved contact and a threshold on force magnitude becomes important when scoring release.
+
+\section{Finite-horizon search}
+Let $x_t$ denote the physical integration state and $m_t$ the controller memory before appending $o_t$. Together $s_t=(x_t,m_t)$ includes the previous action, history, gait tick, delayed targets and cursor. A candidate consists of high-level knots $k$ interpolated into requests $u_{0:H-1}(k)$. Conversion $\mathcal C(s,u)$ bounds each request and expresses it in the frames expected by the policy. Denote by $\Phi_M$ the complete tick on model $M$, including observation formation, Eq.~\eqref{eq:policy}, drive updates and four physical steps. For goal $g$ and sampled set $\mathcal K_t$, the implementation solves the discrete selection
+\begin{align}
+ s^{k}_0 &= s_t^{\mathrm{exec}}, &
+ s^{k}_{i+1} &= \Phi_{M_p}\big(s^k_i,\mathcal C(s^k_i,u_i(k))\big),\\
+ k^\star &\in \underset{k\in\mathcal K_t}{\arg\min}\,
+ J_g(s^k_{0:H},u_{0:H-1}(k)), &
+ J_g &=+\infty\quad\text{for an ineligible rollout}.
+ \label{eq:search}
+\end{align}
+For separate models the initial condition is the compatible transfer described below. The cost can depend on running measurements, terminal errors and the closest clearance over the horizon. The live plant executes $u_0(k^\star),\ldots,u_4(k^\star)$ and the next search starts at the resulting executed state. A batch without a finite winner can stop the episode. Equation~\eqref{eq:search} makes no assertion that the global optimum over continuous schedules has been found.
+
+\diag{sampling}{Candidate construction and selection}{The shifted winner and fitted mean also enter the batch. Elite moments set the sampling distribution. The command used for execution belongs to a trajectory that was actually scored.}
+There are three linearly interpolated knots, at the start, midpoint and end of the horizon. The first is anchored at the last executed request. Future hand coordinates can vary at both later knots. Each compact base-rate or force coordinate ramps to a sampled middle value and holds. The sampler clips normalized coordinates, limits hand displacement between knots to 0.5~m/s, and limits rate changes to 0.8 per second in each rate's units. The requested force slew limit is 80~N/s. Task-specific proposals and base guidance were studied during development. In the ordinary joint sampler the lowest finite costs supply the elite mean and componentwise standard deviation, bounded between 0.12 and 0.8 in normalized coordinates. The ordinary box elite count is two. The buffered cone configuration uses three elites with a 3.5 noise ramp. The incumbent, mean and spread advance by the executed duration using interpolation and a constant tail. The frozen comparison uses one CEM iteration per update. Its distribution can still evolve from one update to the next.
+
+\diag{timing}{Prediction horizon and executed prefix}{A box update evaluates 25 policy ticks. Bottom marks are separated by 20~ms. Upper marks subdivide the executed prefix into 5~ms physics steps. The cone and tether horizons extend to 1~s.}
+
+\section{Force inputs and reachable matched targets}\label{sec:match}
+Let $R_\psi$ map yaw-relative axes to world coordinates and let $r$ be the root position before the action. The hand command origin is $o=r+R_\psi b$ with $b=(0.35,0,0.12)$~m. Define
+\begin{equation}
+ h(\rho,\theta,\phi)=\rho(\cos\theta\cos\phi,\ \cos\theta\sin\phi,\ \sin\theta)^\mathsf T .
+ \label{eq:spherical}
+\end{equation}
+A world request is translated by $-o$, rotated by $R_\psi^\mathsf T$ and converted to spherical coordinates. Bounding these coordinates gives the nominal point $p=o+R_\psi h$. Figure~\ref{fig:frames} shows the radial and elevation limits. This origin moves even when the planner holds a fixed world point.
+\diag{frames}{Yaw-relative hand workspace}{A radial slice of the spherical command workspace about the displaced origin. The origin offset is shown schematically. The base yaw sets the orientation of the horizontal axes.}
+
+For the Spot training reward, denote the issued virtual buffers by $f_h^v,f_b^v$ and independently scheduled disturbance buffers by $f_h^e,f_b^e$. With $K=200$~N/m and $D=200$~N\,s/m,
+\begin{align}
+ p_{\mathrm{eff}} &= p+R_\psi(f_h^v+f_h^e)/K, \\
+ w &= v_{\mathrm{cmd}}+(f_b^v+f_b^e)_{xy}/D,\\
+ v_{\mathrm{eff}} &=
+ \begin{cases}
+ (0,0), & \|w\|_\infty\le0.1\ {\mathrm{m/s}},\quad
+              |\dot\psi_{\mathrm{cmd}}|\le0.2\ {\mathrm{rad/s}},\\
+ w, &\text{otherwise}.
+ \end{cases}
+ \label{eq:effective}
+\end{align}
+The hand reward decays exponentially with the $L^1$ distance to the adjusted target. The planar velocity reward compares the adjusted target components with measured velocity in the full body frame. Vertical base force has no planar target shift. The buffer convention used in a reward is distinct from the physical wrench transform used to inject a load. Weight, cable tension and object reaction do not automatically enter either disturbance buffer.
+
+In treatment A the ordinary request has zero virtual force. B issues a virtual force alongside a nominal request. C instead issues an ordinary request displaced by the reachable offset and sets the virtual component to zero. For the short push, B supplies $+12$~N and C advances by 60~mm (Figure~\ref{fig:matching}). Thus B and C have equal effective targets at a common state and equal hidden disturbance. The raw position and the force input both differ. The test identifies the response to these two command representations.
+\diag{matching}{Three encodings of a reach}{One-dimensional section of a reachable fixed push. The dashed line marks the shared effective target of B and C at the command switch.}
+
+In manipulation, base rates are capped at $\pm0.35$ and $\pm0.22$~m/s and yaw rate at $\pm0.5$~rad/s. Training permits up to 40~N per hand component and 30~N per base component. The cone search can vary yaw-relative vertical or all three hand-force components. The box uses a signed horizontal force along the world goal direction, converted at each tick. A requested ray is shortened at the first workspace boundary, including an interior radial or elevation extremum. Applying the same shortening before producing B or C prevents an infeasible matched target at the boundary. In 512 projection checks at one rotated pose, the maximum discrepancy between matched world targets was 0.089 micrometres. Towing constrains the planar force norm to 30~N and bounds both nominal and displaced velocity. A common limit on requested slew cannot guarantee continuous issued forces as a moving base changes the reachable workspace.
+
+\section{Parallel prediction and execution history}
+\diag{pool}{Persistent native rollout workers}{Eight lanes share the compiled prediction model and ONNX Runtime session. Each owns simulation data, tensors, drive queues and observation history. The drawing shows three of the eight lanes.}
+The native pool distributes candidates by index across persistent workers. The calling thread participates. The read-only model and single-thread-per-inference ONNX session are shared. Each lane restores the same snapshot before \emph{each candidate}, including when a lane moves on to another candidate in the same batch. Native code performs the entire 50~Hz policy and 200~Hz physics loop. Array transfer, scoring and proposal fitting occur once per batch at the Python boundary. This organization avoids a per-substep interpreter call and preserves the distinction between sharing parameters and sharing mutable state.
+
+\diag{snapshot}{History at a candidate fork}{The past is identical through the preceding decision. Each branch incorporates its own new command into the current frame before inference. The live history advances only on execution.}
+\FloatBarrier
+\section{Prediction and execution under different dynamics}
+Figure~\ref{fig:transfer} shows the boundary at which the planner can be given an incorrect mass or an incomplete description of the applied load. A wrong box mass should change the predicted acceleration after contact. It should leave the observed box pose and the actions already taken by the robot available to the planner. Maintaining two compatible models makes these two conditions independently controllable.
+\diag{transfer}{Snapshot transfer between physical models}{Execution and prediction can use different mass, inertia, friction or knowledge of an applied load. The observed controller history travels into prediction. Command requests travel back to execution.}
+An execution counterpart is created by cloning the compiled nominal model. Topology, coordinate addresses and actuator tables remain compatible by construction. The snapshot contains the full integration state, solver seed, warning state, controller memory and previous contact summary. Identical dynamics preserve the numerical acceleration warm start. Across changed dynamics, or when a nonzero external load is hidden, the predictor clears that solver seed. Imported interval contact measurements are rebuilt on the first step. A hidden load is removed from the predictor's applied-force arrays. The robot still enters the forecast with the history produced under the actual load. This design permits controlled errors in the predicted future while retaining the observed past.
+
+For example, a blind predictor can branch from a robot that has just slowed under a torso load. Its history contains the measured change in motion even when its future applied-force array contains no load. An informed predictor receives the same history and the specified physical load. Comparing their forecasts over the command prefix chosen for execution isolates the discrepancy along that prefix. After the next replan their command sequences may differ, so a longer comparison of model fidelity requires a common prescribed continuation. Chapter~\ref{ch:mpc} reports both kinds of measurement.

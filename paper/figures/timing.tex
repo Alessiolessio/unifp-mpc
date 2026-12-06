@@ -1,0 +1,11 @@
+% !TeX root = ../main.tex
+\begin{tikzpicture}[font=\small,x=1cm,y=1cm]
+\fill[teal!25] (0,0) rectangle (2,0.55);
+\fill[black!10] (2,0) rectangle (10,0.55);
+\draw (0,0) rectangle (10,.55);
+\foreach \x in {0,.4,...,10}{\draw (\x,0)--(\x,.2);}
+\foreach \x in {0,.1,...,2}{\draw (\x,.55)--(\x,.46);}
+\foreach \x/\t in {0/0,2/100,5/250,10/500}{\node[below] at (\x,-.12){\t};}
+\node at (1,1){Execute};\node at (6,1){Forecast continuation};
+\node at (5,-.95){Time from current replan (ms)};
+\end{tikzpicture}

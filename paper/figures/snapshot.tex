@@ -1,0 +1,9 @@
+% !TeX root = ../main.tex
+\begin{tikzpicture}[font=\small,>=Stealth,align=center]
+\node[draw,rounded corners,fill=teal!6,text width=3.5cm,minimum height=2.2cm] (x) at (0,0){Execution boundary\\[2pt]$x_t$, old frames, $a_{t-1}$, tick, target ring and cursor};
+\node[draw,text width=3.2cm,minimum height=1.05cm] (a) at (4.8,.8){Restore, issue $u^1_0$\\append $o_t^1$};
+\node[draw,text width=3.2cm,minimum height=1.05cm] (b) at (4.8,-.8){Restore, issue $u^2_0$\\append $o_t^2$};
+\node[draw,text width=2.9cm] (aa) at (9.1,.8){Own action, drives and next history};
+\node[draw,text width=2.9cm] (bb) at (9.1,-.8){Own action, drives and next history};
+\foreach \from/\to in {x/a,x/b,a/aa,b/bb}{\draw[->,thick] (\from)--(\to);}
+\end{tikzpicture}

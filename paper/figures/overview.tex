@@ -1,0 +1,16 @@
+% !TeX root = ../main.tex
+\begin{tikzpicture}[font=\small,>=Stealth,box/.style={draw=teal!60!black,fill=teal!5,rounded corners=2pt,align=center,text width=3.25cm,minimum height=1.1cm},wire/.style={->,thick,draw=black!70}]
+\node[box] (goal) at (0,0) {Task goal and live state};
+\node[box] (prop) at (4.6,0) {Sample bounded command schedules};
+\node[box] (roll) at (9.2,0) {Predict policy, drives and object motion};
+\node[box] (plant) at (0,-2) {Execute five ticks on live plant};
+\node[box] (pick) at (4.6,-2) {Keep eligible winner};
+\node[box] (cost) at (9.2,-2) {Score object motion and contact};
+\draw[wire] (goal) -- (prop);
+\draw[wire] (prop) -- (roll);
+\draw[wire] (roll) -- (cost);
+\draw[wire] (cost) -- (pick);
+\draw[wire] (pick) -- (plant);
+\draw[wire] (plant) -- (goal);
+
+\end{tikzpicture}

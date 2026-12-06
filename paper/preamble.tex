@@ -1,0 +1,15 @@
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,graphicx,amsmath,amssymb,booktabs,tikz,placeins}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[alf,abnt-etal-cite=3,abnt-etal-list=0,abnt-etal-text=it,abnt-and-type=e,abnt-doi=doi]{abntex2cite}
+\bibliographystyle{USPSC-classe/unifp-alfeng}
+\usepackage{USPSC-classe/ABNT6023-10520}
+\hypersetup{hidelinks,pdftitle={\ThesisTitle},pdfauthor={\ThesisAuthor}}
+\graphicspath{{figures/}}
+\newcommand{\plate}[4]{\begin{figure}[htbp]\centering
+\caption[#2]{#3}\label{fig:#1}\includegraphics[width=\linewidth,height=.53\textheight,keepaspectratio]{#1}
+\par{\footnotesize Source: #4.}\end{figure}}
+\newcommand{\diag}[3]{\begin{figure}[htbp]\centering\caption[#2]{#3}\label{fig:#1}\input{figures/#1}\par{\footnotesize Source: project implementation.}\end{figure}}
+\raggedbottom
+
+\setlength{\emergencystretch}{1.5em}

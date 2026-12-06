@@ -1,0 +1,14 @@
+% !TeX root = ../main.tex
+\begin{tikzpicture}[font=\small,>=Stealth,box/.style={draw=teal!60!black,fill=teal!5,rounded corners=2pt,align=center,text width=3.25cm,minimum height=1.1cm},wire/.style={->,thick,draw=black!70}]
+\node[box] (s) at (0,1) {SUMO sampled base rates and arm joints};
+\node[box] (r) at (4.4,1) {ReLIC leg policy and direct arm targets};
+\node[box] (rs) at (8.8,1) {Registered reward and mean update};
+\node[box] (u) at (0,-0.8) {UniFP sampled base rates and hand target};
+\node[box] (p) at (4.4,-0.8) {History-conditioned whole-body policy};
+\node[box] (us) at (8.8,-0.8) {Physical task score and eligible winner};
+\draw[wire] (s) -- (r);
+\draw[wire] (r) -- (rs);
+\draw[wire] (u) -- (p);
+\draw[wire] (p) -- (us);
+
+\end{tikzpicture}
