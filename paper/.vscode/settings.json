@@ -1,0 +1,36 @@
+{
+  "latex-workshop.latex.tools": [
+    {
+      "name": "local-latexmk",
+      "command": "%DIR%/compile",
+      "args": []
+    }
+  ],
+  "latex-workshop.latex.recipes": [
+    {
+      "name": "Local pdfLaTeX + BibTeX",
+      "tools": [
+        "local-latexmk"
+      ]
+    }
+  ],
+  "latex-workshop.latex.autoBuild.run": "onFileChange",
+  "latex-workshop.view.pdf.viewer": "tab",
+  "latex-workshop.latex.outDir": "%DIR%/build",
+  "files.watcherExclude": {
+    "**/.texlive/**": true,
+    "**/local_references/**": true,
+    "**/publications/**": true
+  },
+  "search.exclude": {
+    "**/.texlive": true,
+    "**/local_references": true,
+    "**/publications": true
+  },
+  "latex-workshop.latex.clean.command": "%DIR%/compile",
+  "latex-workshop.latex.clean.args": [
+    "-c"
+  ],
+  "latex-workshop.view.pdf.internal.synctex.keybinding": "ctrl-click",
+  "latex-workshop.synctex.path": "../.texlive/bin/x86_64-linux/synctex"
+}

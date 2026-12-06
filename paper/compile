@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+if [ -x .texlive/bin/x86_64-linux/latexmk ]; then
+    PATH="$PWD/.texlive/bin/x86_64-linux:$PATH"
+    export PATH
+fi
+exec latexmk "$@" main.tex

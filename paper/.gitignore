@@ -1,0 +1,6 @@
+/build/
+/.texlive/
+/local_references/
+/*.zip
+/publications/
+*.synctex.gz
