@@ -1,20 +1,20 @@
 # Figure inventory
 
-All plates listed here are in the compiled manuscript. Figure captions in the chapter sources give the task, units, frame or endpoint as applicable. Each chart uses the archived vector PDF; the associated CSVs index the cases and summaries. Original waveform inputs are identified by the [report plot code](../../tools/report_figures.py), [report evidence register](../../docs/research_evidence.md) and [CSE evidence register](../../docs/cse_evaluation.md). Sources in the table are relative to the repository root unless marked as data. Data paths are relative to `docs/`.
+All plates listed here are in the compiled manuscript. Figure captions in the chapter sources give the task, units, frame or endpoint as applicable. The experimental charts use the archived vectors or their relabeled equivalents; the associated CSVs index the cases and summaries. Original waveform inputs are identified by the [report plot code](../../tools/report_figures.py), [report evidence register](../../docs/research_evidence.md) and [CSE evidence register](../../docs/cse_evaluation.md). Sources in the table are relative to the repository root unless marked as data. Data paths are relative to `docs/`.
 
 | Position | Figure and purpose | Production and source |
 |---|---|---|
-| 1.0 | [A short reach against a movable box](../figures/push-frames.jpg). Selected fixed push at a prespecified goal. | Archived camera frames at 0.8, 2.1, 3.8 s. `docs/report_media/push_4101_B.mp4` |
-| 3.1 | [One UniFP-MPC update](../figures/overview.tex). From current state and goal to one executed prefix. | Original TikZ. tools/cem.py, tools/box_mpc.py, native/rollouts.h |
-| 3.2 | [Inference and offline decoding](../figures/policy.tex). Follow the 32 frames to the encoder, actor and offline decoder. | Original TikZ. tools/export_policy.py, docs/cse_data/parity.json |
-| 3.3 | [Simulated Spot and its actuated joints](../figures/robot.tex). Identify the torso, legs, six arm joints and finger. | Annotated actual camera image from the ordinary panel of `docs/report_media/stand_100.mp4` at 1.2 s. The 260 by 198 pixel crop starts at (25, 28). Actuator groups follow the Appendix A joint mapping. |
-| 3.4 | [Candidate construction and selection](../figures/sampling.tex). See which candidates enter the proposal and how the winner is chosen. | Original TikZ. tools/cem.py, tools/cone_mpc.py |
-| 3.4 | [Prediction horizon and executed prefix](../figures/timing.tex). Read physics, policy and planner periods on one time axis. | Original TikZ. docs/final_methods.md, native/rollouts.h |
-| 3.5 | [Yaw-relative hand workspace](../figures/frames.tex). Locate the spherical hand workspace in the yaw frame. | Original TikZ. tools/kinematics.py, native/world.cpp |
-| 3.5 | [Three encodings of a reach](../figures/matching.tex). Compare nominal requests and shared reachable reference. | Original TikZ. docs/final_fixed_goal.csv, docs/cone_force.md |
-| 3.6 | [Persistent native rollout workers](../figures/pool.tex). Distinguish shared immutable models from per-candidate mutable state. | Original TikZ. native/rollouts.h, native/world.h |
-| 3.6 | [History at a candidate fork](../figures/snapshot.tex). Identify which past observations travel to each candidate. | Original TikZ. native/rollouts.h, native/world.cpp |
-| 3.7 | [Snapshot transfer between physical models](../figures/transfer.tex). Follow state, solver warm start and commands between two plants. | Original TikZ. native/world.cpp, docs/final_methods.md |
+| Chapter 3 opening | [Planning and execution in MPPFC](../figures/mppfc_pastel_tone.png). Follow a box push through steps 1–10. | Corrected PNG supplied by the author, included directly. The accompanying text explains the 15 command entries, the task-dependent score, selection from evaluated candidates and the five-tick prefix. Implementation sources include `tools/cem.py`, `tools/box_mpc.py` and `native/world.h`. |
+| 3.1.2 | [Tracking rewards during policy training](../figures/training.pdf). Distinguish learning before and during the force curriculum. | Original plot from the shared policy release, `pretrained/spot_unifp/training_curve.csv`, run e9zgikae. Plot track_lin_vel, track_ang_vel and track_ee_force against iteration through 5300. Shading spans 1500–4500. |
+| 3.1.3 | [Inference and offline decoding](../figures/policy.tex). Follow the 32 frames to the encoder, actor and offline decoder. | Original TikZ. tools/export_policy.py, docs/cse_data/parity.json |
+| 3.2.2 | [Simulated Spot and its actuated joints](../figures/robot.tex). Identify the torso, legs, six arm joints and finger. | Annotated actual camera image from the ordinary panel of `docs/report_media/stand_100.mp4` at 1.2 s. The 260 by 198 pixel crop starts at (25, 28). Actuator groups follow the Appendix A joint mapping. |
+| 3.2.1 | [Candidate construction and selection](../figures/sampling.tex). See which candidates enter the proposal and how the winner is chosen. | Original TikZ. tools/cem.py, tools/cone_mpc.py |
+| 3.2.1 | [Prediction horizon and executed prefix](../figures/timing.tex). Read physics, policy and planner periods on one time axis. | Original TikZ. docs/final_methods.md, native/rollouts.h |
+| 3.1.1 | [Yaw-relative hand workspace](../figures/frames.tex). Locate the spherical hand workspace in the yaw frame. | Original TikZ. tools/kinematics.py, native/world.cpp |
+| 3.2.1 | [Three encodings of a reach](../figures/matching.tex). Compare nominal requests and shared reachable reference. | Original TikZ. docs/final_fixed_goal.csv, docs/cone_force.md |
+| 3.2.2 | [Persistent native rollout workers](../figures/pool.tex). Distinguish shared immutable models from per-candidate mutable state. | Original TikZ. native/rollouts.h, native/world.h |
+| 3.2.2 | [History at a candidate fork](../figures/snapshot.tex). Identify which past observations travel to each candidate. | Original TikZ. native/rollouts.h, native/world.cpp |
+| 3.2.2 | [Snapshot transfer between physical models](../figures/transfer.tex). Follow state, solver warm start and commands between two plants. | Original TikZ. native/world.cpp, docs/final_methods.md |
 | 5.3 | [Paired endpoint errors and terminal holds](../figures/goal_settling.pdf) | Vector PDF from `docs/report_figures/goal_settling.pdf`. Data: final_fixed_goal.csv, supplement_push.csv, supplement_push_heavy.csv, report_data/push_pairs.csv |
 | 5.3 | [Contact delivery and terminal speed](../figures/push_delivery.pdf) | Vector PDF from `docs/report_figures/push_delivery.pdf`. Data: supplement_push_pairs.csv and selected archived 4101 traces |
 | 5.4 | [Velocity and tension during a fixed tow](../figures/fixed_tether.pdf) | Vector PDF from `docs/report_figures/fixed_tether.pdf`. Data: fixed_policy_load_trials.csv and connected/disconnected condition 100 traces |
@@ -45,3 +45,7 @@ All plates listed here are in the compiled manuscript. Figure captions in the ch
 The camera images use the existing robot model. Video timestamps include any recorded warmup. Multi-panel strips use the same crop at each time. The stills in Appendix C use the right camera in `docs/report_media/stand_100.mp4` at 1.8 s and the left camera in `docs/report_media/cse_held_ee_09_C.mp4` at 2.1 s. The slide and both box sequences use the full camera panel. The cone and tow sequences use the replay camera area from their respective dashboards. Timing labels refer to the source video. The figure captions identify the selected conditions; frozen rates are shown separately.
 
 All requested task families have an illustration or measured trace. No scientific artwork requires author assistance. Official cataloging and approval sheets are administrative inserts in the preliminary pages.
+
+For `model_and_budget` and `system_endpoints`, the archive plotting routines and data were reused with the present controller label MPPFC. Only the manuscript copies were regenerated.
+
+The [fixed-push sequence](../figures/push-frames.jpg) from placement 4101 is retained for possible later use. Chapter 1 currently opens without an illustration.

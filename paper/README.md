@@ -1,6 +1,6 @@
-# UniFP-MPC graduation monograph
+# MPPFC graduation monograph
 
-Open this folder as the VS Code workspace. The entry point is `main.tex`. Edit personal and administrative details in `metadata.tex`. Chapter source files, preliminary material and appendices are separate. Literature citations use keys from `references.bib`. Figures are included locally as TikZ, PDF or JPEG.
+Open this folder as the VS Code workspace. The entry point is `main.tex`. Edit personal and administrative details in `metadata.tex`. Chapter source files, preliminary material and appendices are separate. Literature citations use keys from `references.bib`. Figures are included locally as TikZ, PDF, PNG or JPEG. Chapter 3 includes the author’s [pipeline diagram](figures/mppfc_pastel_tone.png) directly. Its numbered steps are explained in the chapter opening.
 
 ## Compile and read
 

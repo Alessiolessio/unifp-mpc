@@ -5,7 +5,7 @@ Row numbers follow the [audited claim matrix](../../docs/claim_evidence_matrix.m
 | Row | Manuscript location | Empirical check and scope | Original evidence |
 |---|---|---|---|
 | 1 | 3, 5.1, App. A | Stateful branching, source/export parity, nine exact prefix checks. Decisions within overlapping histories are dependent. | cse_data/parity.json, cse_data/forecasts.csv |
-| 2 | 3.5, 5.3 | Common reachable target and pre-action state, then different actions before contact. Both nominal and explicit force inputs change. | cone_force.md, supplement_push_pairs.csv |
+| 2 | 3.1.1, 3.2.1, 5.3 | Common reachable target and pre-action state, then different actions before contact. Both nominal and explicit force inputs change. | cone_force.md, supplement_push_pairs.csv |
 | 3 | 5.2–5.3 | Original fixed goal, paired impulses, speed and final hold on 12 starts. | final_fixed_goal.csv, supplement_push.csv, report_data/push_pairs.csv |
 | 4 | 5.3, 7, 8 | Fresh fixed-goal replication and paired mass transfer. B and D each held at some time on 7/12 fresh 1 kg starts. Terminal B/D counts 3/0. | supplement_push.csv, supplement_push_heavy.csv, report_data/push_pairs.csv |
 | 5 | 5.4 | Slow loaded towing, connected and disconnected pairs, correction of ordinary speed. | fixed_policy_load_trials.csv, tow_velocity_correction.csv |
@@ -28,5 +28,7 @@ Row numbers follow the [audited claim matrix](../../docs/claim_evidence_matrix.m
 | 22 | 5.6, App. C | Decoded disturbances diverge from mechanical reactions in contact and release. | cse_data/interactions.csv, cse_data/contact_onsets.csv |
 | 23 | 3, 5.6, 7 | Parallel actor and decoder heads. The present interventions do not establish a decoder-mediated settling effect. | cse_data/parity.json, cse_evaluation.md, ../tools/export_policy.py |
 | 24 | 3, 6.7–6.9, 7–8 | Numerical reproducibility and the measured system comparison apply to these simulated plants, workloads and endpoints. | scientific_review.md, final_methods.md |
+
+The bilingual summaries pool the two distinct 1 kg fixed-push cohorts for a descriptive count of terminal settling. For B versus A the counts are (5 + 3) versus (1 + 1) across 24 placements. The paired 1.5 kg repeat contributes no extra placement. The cone comparison uses Bz versus A, with 20 versus 18 whole-episode clean releases, and the towing comparison uses B versus A, with the same 17 deliveries in each arm. Each general task has 12 scenes and two optimizer seeds per arm. The extended resumo also gives general box B/A mean errors and strict counts across 15 scenes and two seeds. [Push scores](../../docs/supplement_push.csv) · [Task totals](../../docs/final_groups.csv) · [Paired outcomes](../../docs/final_pairs.csv)
 
 Selected development sequences (short/long push, contact windows, cable crossing, stationary wall, sliding, loaded walking) are illustrated separately from held-out counts. Appendix B describes the task costs; Appendix C identifies the retained hashes and tables. The [evidence register](../../docs/research_evidence.md) also covers development experiments that informed command bounds, contact costs and search budgets.
