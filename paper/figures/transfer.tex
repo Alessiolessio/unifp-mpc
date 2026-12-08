@@ -1,9 +1,9 @@
 % !TeX root = ../main.tex
-\begin{tikzpicture}[font=\small,>=Stealth,box/.style={draw=teal!60!black,fill=teal!5,rounded corners=2pt,align=center,text width=3.25cm,minimum height=1.1cm},wire/.style={->,thick,draw=black!70}]
-\node[box] (exec) at (0,0) {Execution model\\actual parameters};
+\begin{tikzpicture}[font=\small,>=Stealth,box/.style={draw=plannerblue,fill=plannerblue!5,rounded corners=2pt,align=center,text width=3.25cm,minimum height=1.1cm},wire/.style={->,thick,draw=plannerblue!85!black}]
+\node[box,fill=policyviolet!9,draw=policyviolet] (exec) at (0,0) {Execution model\\actual parameters};
 \node[box] (state) at (4.4,0) {Observed integration and policy state};
 \node[box] (pred) at (8.8,0) {Prediction model\\assumed parameters};
-\node[box] (next) at (0,-2) {Advance live history};
+\node[box,fill=policyviolet!9,draw=policyviolet] (next) at (0,-2) {Advance live history};
 \node[box] (prefix) at (4.4,-2) {Command prefix};
 \node[box] (result) at (8.8,-2) {Forecast and score};
 \draw[wire] (exec) -- (state);

@@ -16,7 +16,7 @@ Table~\ref{tab:obs} specifies zero-based indices of the current frame. Each deci
 70--72 & Hand orientation channels & Zero\\
 73--75 & Virtual hand force (N), yaw axes & 0.01\\
 76--78 & Virtual base force (N), yaw axes & 0.01\\\bottomrule\end{tabular}
-\par{\footnotesize Source: native world step and UniFP-Spot observation contract.}\end{table}
+\par{\footnotesize Source: native world step and training observation configuration.}\end{table}
 
 The order of the 19 policy coordinates below applies separately to relative position, velocity, previous action and output. The MuJoCo model groups complete legs before the arm; transmissions, joint positions and velocities are resolved by name. Body quaternions are represented as $wxyz$ in MuJoCo and $xyzw$ at the IsaacLab 3 interface.
 \begin{center}\small\begin{tabular}{rlllll}\toprule
