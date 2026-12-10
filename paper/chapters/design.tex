@@ -1,53 +1,61 @@
 % !TeX root = ../main.tex
 \chapter{System Design}\label{ch:design}
-A push that meets the center of a box can send it forward. The same push near a corner can turn it away from the goal. To choose where to reach and how to move the base, MPPFC tries each proposed push in simulation with the whole-body policy that will carry it out. Figure~\ref{fig:overview} follows one decision.
+In loco-manipulation, a robot pushing an obstacle must choose where to make contact while keeping its footing as the obstacle pushes back. To address these coupled demands, this chapter presents model predictive position and force control (MPPFC). A pretrained whole-body policy coordinates the arm and legs, while a sampling-based MPC planner decides how to approach, push and withdraw. The planner can anticipate the effect of each choice because it runs the policy inside its predictions~\cite{sumo}. The same policy then carries out the chosen commands.
 
 \begin{figure}[htbp]\centering
-\caption[Planning and execution in MPPFC]{One control cycle in MPPFC. The planner compares command sequences at 10~Hz and the whole-body policy issues joint targets at 50~Hz.}\label{fig:overview}
+\caption[Planning and execution in MPPFC]{The diagram shows one control cycle in MPPFC. The planner compares the predicted outcomes of candidate commands, and the whole-body policy converts the selected commands into joint targets.}\label{fig:overview}
 \includegraphics[width=\linewidth]{mppfc_pastel_tone.png}
 \par{\footnotesize Source: author's illustration.}
 \end{figure}
 
-The planner reads the robot and box state and copies the policy history and drive state (1). It samples hand and base requests at a few times over the horizon (2), then interpolates between them (3). From the same starting state, MuJoCo predicts what each sequence would do to the box (4). The planner scores the resulting motion and approach geometry (5) and selects the eligible sequence with the lowest observed cost (6). The best candidates also guide the next round of sampling. Section~\ref{sec:task-costs} gives the task costs represented schematically in (5).
+Figure~\ref{fig:overview} follows one push. The planner takes a snapshot of the robot, box and controller state (1), samples hand and base requests (2) and interpolates between them (3). Each sequence starts from the same snapshot in MuJoCo (4). The planner scores the approach and predicted box motion (5), selects the best eligible sequence tested (6) and uses the top candidates to guide further sampling.
 
-Only the first five requests pass to execution (7). At each tick the policy reads the request and the robot's recent motion (8). Its outputs set targets for twelve leg joints, six arm joints and the gripper (9). As the drives act on those targets, MuJoCo advances the robot and box at 200~Hz (10). The next push therefore starts from where the box actually went.
+The first five requests pass to the policy (7), which uses recent observations (8) to set joint targets (9). Contact evolves in MuJoCo (10), giving the planner a new starting point. Section~\ref{sec:pfpolicy} explains how the policy produces the motion in this cycle. Section~\ref{sec:planner} then shows how the planner uses it to compare possible interactions.
 
 \section{Whole-Body Position--Force Policy}\label{sec:pfpolicy}
-The Spot policy adapts a position--force control method originally evaluated on the B2-Z1 and G1 platforms~\cite{unifp}. Its command specifies how fast the base should move and where the hand should reach. The planner can additionally request a virtual force at either link. Adapting the policy to Spot required defining the hand workspace, modeling the drives and choosing disturbance ranges for the torso and the lighter distal link. Appendix~\ref{app:evidence} identifies the training run and checkpoint used in all predictions.
+The starting point for each prediction is the pretrained policy. When the planner asks Spot to step forward and reach for a box, the policy determines where the hand meets the box and how the legs support the push. The choice of policy therefore matters as much during a forecast as it does when the robot executes the push. For Spot, we adapted a position--force control method developed for the B2-Z1 and G1 platforms~\cite{unifp} to the robot's hand workspace and joint drives, and selected disturbance ranges for its torso and finger during training. Appendix~\ref{app:evidence} identifies the checkpoint used throughout.
+
+Through this policy the planner can specify a hand position, a base velocity and a turning rate. It can also request a virtual force at the hand or base. The meaning of that extra command comes from training, where the reward ties the requested force to a change in the motion the robot should track.
 
 \subsection{Impedance-Inspired Hand and Base Targets}\label{sec:match}
-The training objective uses two parts of the impedance relation introduced in Eq.~\eqref{eq:related-impedance}. At the hand, a force divided by a stiffness gives a position offset, as for a spring at equilibrium. At the base, a horizontal force divided by a damping coefficient gives a velocity offset. To specify those offsets on a moving robot, the reward needs a reference frame for each command.
-
-Let $R_\psi$ map yaw-relative axes to world coordinates and let $r$ be the root position before the action. The hand command origin is $o=r+R_\psi b$ with $b=(0.35,0,0.12)$~m. Define
+Consider a candidate that asks the hand to push forward. The planner needs to predict how that request changes the reach before it can judge what the push will do to the box. The policy draws on the impedance relation introduced in Eq.~\eqref{eq:related-impedance}~\cite{unifp}. Along one axis, a displacement $e$ from the reference position, together with its velocity and acceleration, corresponds to a force increment
 \begin{equation}
- h(\rho,\theta,\phi)=\rho(\cos\theta\cos\phi,\ \cos\theta\sin\phi,\ \sin\theta)^\mathsf T .
- \label{eq:spherical}
+ \Delta f = K_d e + D_d \dot e + M_d \ddot e ,
+ \label{eq:design-impedance}
 \end{equation}
-A world request is translated by $-o$, rotated by $R_\psi^\mathsf T$ and converted to spherical coordinates. Bounding these coordinates gives the nominal point $p=o+R_\psi h$. Figure~\ref{fig:frames} shows the radial and elevation limits. This origin moves even when the planner holds a fixed world point.
-\diag{frames}{Yaw-relative hand workspace}{A radial slice of the spherical command workspace about the displaced origin. The origin offset is shown schematically. The base yaw sets the orientation of the horizontal axes.}
+where $K_d$, $D_d$ and $M_d$ represent the desired stiffness, damping and inertia. This relation gives the policy two ways to express a force request, depending on whether the planner commands a position or a velocity.
 
-For the Spot training reward, denote the issued virtual buffers by $f_h^v,f_b^v$ and independently scheduled disturbance buffers by $f_h^e,f_b^e$. With $K=200$~N/m and $D=200$~N\,s/m,
-\begin{align}
- p_{\mathrm{eff}} &= p+R_\psi(f_h^v+f_h^e)/K, \\
- w &= v_{\mathrm{cmd}}+(f_b^v+f_b^e)_{xy}/D,\\
- v_{\mathrm{eff}} &=
- \begin{cases}
- (0,0), & \|w\|_\infty\le0.1\ {\mathrm{m/s}},\quad
-              |\dot\psi_{\mathrm{cmd}}|\le0.2\ {\mathrm{rad/s}},\\
- w, &\text{otherwise}.
- \end{cases}
- \label{eq:effective}
-\end{align}
-The hand reward decays exponentially with the $L^1$ distance to the adjusted target. The planar velocity reward compares the adjusted target components with measured velocity in the full body frame. Vertical base force has no planar target shift. The buffer convention used in a reward is distinct from the physical wrench transform used to inject a load. Weight, cable tension and object reaction do not automatically enter either disturbance buffer.
+\textbf{End-effector position.} Since the planner specifies where the hand should reach, the training reward uses the spring term. For a slowly moving hand, dividing force by stiffness gives the displacement to add to the commanded position. With all vectors expressed in axes aligned with the robot's heading, the hand target becomes
+\begin{equation}
+ p^{\mathrm{target}} = p^{\mathrm{cmd}} +
+ \frac{F_{\mathrm{ee}}^{\mathrm{cmd}}+F_{\mathrm{ee}}^{\mathrm{ext}}}{K_d},
+ \qquad K_d=200~\mathrm{N/m}.
+ \label{eq:hand-target}
+\end{equation}
+The two forces enter the reward through different routes. The policy receives $F^{\mathrm{cmd}}$ as part of its command, while $F^{\mathrm{ext}}$ comes from an independently scheduled training disturbance. In the absence of that disturbance, a forward force request moves the target ahead of the nominal reach. If the box obstructs the hand, the physical load then depends on how the robot and box respond to contact.
 
-Consider a hand resting against a wall. A virtual command can move its tracking target farther into the wall, while the wall itself can load the hand even when both force buffers are zero. The actor sees the request and the resulting motion. During training the reward also has access to any independently imposed disturbance. During planning, MuJoCo supplies the contact reaction for scoring. These different sources of information determine what the policy can learn from each encounter.
+\textbf{Base velocity.} The same idea applies when the robot pulls a load, except that the planner requests a walking speed. Here the damping term relates force to velocity. Dividing the horizontal force components by $D_d$ shifts the commanded forward and lateral speeds $v^{\mathrm{cmd}}$ to give
+\begin{equation}
+ v^{\mathrm{target}} = v^{\mathrm{cmd}} +
+ \frac{(F_{\mathrm{base}}^{\mathrm{cmd}}+F_{\mathrm{base}}^{\mathrm{ext}})_{xy}}{D_d},
+ \qquad D_d=200~\mathrm{N\,s/m}.
+ \label{eq:base-target}
+\end{equation}
+The reward compares the result with the measured velocity in the body frame. To preserve a standing command, it sets the planar target to zero when both adjusted speed components are within $\pm0.1$~m/s and the requested yaw rate is within $\pm0.2$~rad/s. Together, the hand and base targets specify what motion to reward. Learning how to produce that motion while keeping its footing is the task Spot faces during training.
 
 \subsection{Learning and Training Method}
+For the planner to use the same policy for pushing, towing and other tasks, the robot first needs to coordinate its arm and legs in response to hand and base commands. Figure~\ref{fig:policy_training} shows how the policy acquired this skill in simulation.
+
+\plate{policy_training}{Training the whole-body position--force policy}{Training the hybrid force--position policy in Isaac Lab. The curriculum first teaches the robot to walk and reach end-effector targets, then gradually introduces virtual force commands of increasing magnitude.}{author's illustration}
+\FloatBarrier
+
+Spot first learned to walk and reach, then practiced the same motions with virtual force commands and independently applied loads (1--3). Across parallel environments, each robot pursued its own tracking target under different physical conditions (4--7). The resulting motion histories and rewards supplied experience for policy optimization, while simulator labels supervised the state estimator (8--11). Once training ended, the planner used the frozen encoder and actor to generate joint actions (12).
+
 \subsubsection{Commands, Disturbances and Randomization}
 
 To teach the policy to reach from a moving base, the Isaac Lab environment~\cite{isaaclab} paired each hand target with a forward speed, a lateral speed and a yaw rate on level ground. Sampling zero base velocity for some targets also gave the robot practice reaching from a standstill. During walking, a phase signal provided a timing reference for the trot. At either the finger or the torso, the environment could issue a virtual force request, physically disturb the link, or do both on independent schedules. The policy thus encountered both a request to change posture under its own weight and an unannounced load that disturbed its motion.
 
-Three principal rewards scored horizontal base velocity, yaw rate and hand position against the command references, using Eq.~\eqref{eq:effective} for the two force-dependent targets. Penalties on changes in joint action, joint speed, torque and unwanted contacts accompanied rewards for gait timing and survival. The distal link could therefore move toward a displaced hand target through coordinated changes of leg and arm posture. The tracking reward required no estimate of the force subsequently delivered to an object.
+Three principal rewards scored horizontal base velocity, yaw rate and hand position against the command references, using Eqs.~\eqref{eq:hand-target} and~\eqref{eq:base-target} for the two force-dependent targets. Penalties on changes in joint action, joint speed, torque and unwanted contacts accompanied rewards for gait timing and survival. The distal link could therefore move toward a displaced hand target through coordinated changes of leg and arm posture. The tracking reward required no estimate of the force subsequently delivered to an object.
 
 The Spot adaptation used leg position gains of 120~N\,m/rad to support the robot at its reference height. The hand's spherical radius was restricted to 0.15--0.55~m. At full curriculum strength, virtual forces could reach 40~N per component at the hand and 30~N at the base. External disturbances had a separate 25~N component limit, with the vertical base disturbance scaled by 0.1. Training also varied body masses, torso center of mass, friction and actuator strength. The later manipulation objectives, such as leaving a box settled or withdrawing from an upright cone, were supplied by the planner.
 
@@ -96,7 +104,7 @@ Here $t$ is time from the planning boundary. The first knot is anchored to the l
 
 \subsubsection{Position-Only and Force-Conditioned Requests}
 
-The same sampling procedure lets us ask whether the planner gains anything by issuing a force request. Treatment A gives it motion commands alone. Treatment B adds a virtual force to the nominal motion command. That force also displaces the training target through Eq.~\eqref{eq:effective}, so we introduce a third way to request the push. Treatment C sets the force input to zero and requests the displaced target directly. In the short push pictured in Figure~\ref{fig:matching}, the 12~N command in B corresponds to a 60~mm advance in C. At a common robot state and disturbance, the two reaches share a reachable effective target, although the actor receives different position and force inputs.
+The same sampling procedure lets us ask whether the planner gains anything by issuing a force request. Treatment A gives it motion commands alone. Treatment B adds a virtual force to the nominal motion command. That force also displaces the training target through Eq.~\eqref{eq:hand-target}, so we introduce a third way to request the push. Treatment C sets the force input to zero and requests the displaced target directly. In the short push pictured in Figure~\ref{fig:matching}, the 12~N command in B corresponds to a 60~mm advance in C. At a common robot state and disturbance, the two reaches share a reachable effective target, although the actor receives different position and force inputs.
 
 \diag{matching}{Three encodings of a reach}{One-dimensional section of a reachable fixed push. The dashed line marks the shared effective target of B and C at the command switch.}
 

@@ -27,3 +27,11 @@ Starting index & \multicolumn{5}{l}{Successive joint names in policy order}\\\mi
 15 & arm\_el1 & arm\_wr0 & arm\_wr1 & arm\_f1x &\\\bottomrule
 \end{tabular}\end{center}
 The policy reference posture uses front/hind hip pitch 0.9/1.1~rad, knees $-1.5$~rad and hip roll of magnitude 0.1~rad. The arm and finger armatures are 0.01 and 0.001~kg\,m$^2$, respectively. The delayed position ring suffices for zero velocity targets and feedforward efforts.
+
+The hand command uses radius $\rho$, elevation $\theta$ above the horizontal and azimuth $\phi$ from the forward axis (Figure~\ref{fig:frames}). For the Cartesian error calculation in Chapter~\ref{ch:policy}, the hand position relative to the command origin, expressed in heading-aligned axes, is
+\begin{equation}
+ h(\rho,\theta,\phi)=\rho(\cos\theta\cos\phi,\ \cos\theta\sin\phi,\ \sin\theta)^\mathsf T .
+ \label{eq:spherical}
+\end{equation}
+
+\diag{frames}{Yaw-relative hand workspace}{The hand workspace viewed from the side. Its origin lies 0.35~m forward and 0.12~m above the base origin. The horizontal axis follows the robot's heading and the vertical axis stays aligned with gravity.}
