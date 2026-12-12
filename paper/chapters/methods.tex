@@ -31,7 +31,21 @@ Supplemental runtime &27&54&Same comparison scenes\\\bottomrule
 \end{tabular}
 \par\smallskip{\footnotesize $^*$Four held assignments at a development-calibrated budget supplement the two full frozen reference schedules. Source: frozen manifest and episode ledger.}\end{table}
 
-Box starts span five tiers with three scenes each. Approach and push direction vary. Cone and tether each have three tiers of four scenes. The two optimizer seeds (311 and 337) repeat across arms on every geometry. Box, cone and tether use 24, 16 and 24 candidates with 25, 50 and 50 policy ticks per candidate, respectively. All use three knots, one CEM iteration and a five-tick prefix. Box has a signed goal-axis force or offset, cone has vertical and XYZ variants sharing an ordinary baseline, and towing uses horizontal base force or matching velocity offsets. Box time limits are 9, 15 or 20~s by tier. Cone and tether have limits of 12 and 9~s. Six heavier boxes and six outward-facing heavier cones test nominal and informed prediction on the same execution plants.
+Box starts span five tiers with three scenes each. Approach and push direction vary. Cone and tether each have three tiers of four scenes. The two optimizer seeds (311 and 337) repeat across arms on every geometry. Table~\ref{tab:planner-budget} gives the planning budget shared by all treatments within each task. Box has a signed goal-axis force or offset, cone has vertical and XYZ variants sharing an ordinary baseline, and towing uses horizontal base force or matching velocity offsets. Box time limits are 9, 15 or 20~s by tier. Cone and tether have limits of 12 and 9~s. Six heavier boxes and six outward-facing heavier cones test nominal and informed prediction on the same execution plants.
+
+\begin{table}[htbp]\centering
+\caption[Planning budgets by task]{MPPFC planning budgets in the general benchmark. Each update uses three knots and one CEM iteration, then executes the first five policy ticks.}\label{tab:planner-budget}
+\begin{tabular}{lrr}
+\toprule
+Task & Candidates per update ($N$) & Horizon (policy ticks)\\
+\midrule
+Box pushing & 24 & 25\\
+Cone uprighting & 16 & 50\\
+Tethered towing & 24 & 50\\
+\bottomrule
+\end{tabular}
+\par\smallskip{\footnotesize Source: frozen benchmark protocol.}
+\end{table}
 
 \section{Criteria and Time of Evaluation}\label{sec:criteria}
 \textbf{Box.} A qualifying hold requires planar box error at most 15~mm throughout 25 consecutive policy ticks and speed at most 0.02~m/s throughout the last five. Fixed pushing scores the final window of the complete schedule. An additional any-time count records whether a hold occurred earlier. Closed-loop MPC checks at 100~ms boundaries and stops on the first qualifying hold. Final errors include the actual stopping states of unsuccessful runs.
@@ -45,7 +59,7 @@ The reference system combines a published sampling planner with a learned interl
 
 A post-solve observer in the reference simulator reads signed contact after each 10~ms integration and before the backend resets its data. Two substeps form its 50~Hz policy interval. Validation compared momentum change with contact plus gravity in six calibration executions (maximum discrepancy below 0.0012~N\,s per policy tick). Replaying with and without the observer gave identical generalized coordinates and velocities. Strict and clean criteria are external evaluations. MPPFC retains its collision filters and invalid-plan stops. The reference controller can continue after an incidental body contact. The comparator therefore measures the ability of the released system to satisfy the specified physical endpoint under its own controls and rewards.
 
-The native reference configuration uses 24 candidates over 100 ticks, three elites and 20~Hz replanning. Equal scheduled work uses six candidates for box or eight for cone over the same horizon at 10~Hz. Supplemental runtime calibration selects 20 candidates for box and 24 for cone at 10~Hz using development timings. Actual planning latencies and integration counts are reported alongside scheduled work. The frozen four-assignment 16-candidate pilot is distinct from this full supplemental comparison.
+The published study reports a shared budget of 32 rollouts over 1.5~s across its experiments~\cite{sumo}. In our common-fixture evaluation, the native configuration of the released reference controller uses 24 candidates over 100 ticks, three elites and 20~Hz replanning. Equal scheduled work uses six candidates for box or eight for cone over the same horizon at 10~Hz. Supplemental runtime calibration selects 20 candidates for box and 24 for cone at 10~Hz using development timings. Actual planning latencies and integration counts are reported alongside scheduled work. The frozen four-assignment 16-candidate pilot is distinct from this full supplemental comparison.
 
 \section{Statistical Interpretation}
 For two treatments $B,C$ with outcome $y$, the paired scene difference is

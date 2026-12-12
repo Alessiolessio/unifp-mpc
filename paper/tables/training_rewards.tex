@@ -1,0 +1,15 @@
+% !TeX root = ../main.tex
+\begin{table}[htbp]\centering
+\caption[Selected policy training rewards]{Selected terms in the Spot policy's training reward. The weights multiply the unweighted scores before time scaling.}\label{tab:training-rewards}
+\begin{tabular}{@{}llr@{}}\toprule
+Term & Unweighted score & Weight\\\midrule
+Hand position & $\exp(-2e_p/(1\,\mathrm{m}))$ & $+2$\\
+Planar base velocity & $\exp[-(e_v/(0.5\,\mathrm{m/s}))^2]$ & $+2$\\
+Yaw rate & $\exp[-(e_\omega/(0.5\,\mathrm{rad/s}))^2]$ & $+1$\\
+Foot contact timing & $(n_{\mathrm{match}}-0.3\,n_{\mathrm{miss}})/4$ & $+2$\\
+Leg action change & $\|a_{t,\mathrm{leg}}-a_{t-1,\mathrm{leg}}\|_2^2$ & $-0.020$\\
+Arm and finger action change & $\|a_{t,\mathrm{arm}}-a_{t-1,\mathrm{arm}}\|_2^2$ & $-0.045$\\
+Survival & $1$ per active step & $+3$\\\bottomrule
+\end{tabular}
+\par{\footnotesize Source: archived Spot reward configuration and functions (Appendix~\ref{app:evidence}).}
+\end{table}

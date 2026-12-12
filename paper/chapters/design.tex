@@ -1,16 +1,16 @@
 % !TeX root = ../main.tex
 \chapter{System Design}\label{ch:design}
-In loco-manipulation, a robot pushing an obstacle must choose where to make contact while keeping its footing as the obstacle pushes back. To address these coupled demands, this chapter presents model predictive position and force control (MPPFC). A pretrained whole-body policy coordinates the arm and legs, while a sampling-based MPC planner decides how to approach, push and withdraw. The planner can anticipate the effect of each choice because it runs the policy inside its predictions~\cite{sumo}. The same policy then carries out the chosen commands.
+In loco-manipulation, a legged robot must coordinate its arm and legs to maintain balance while applying enough force to move an object safely through its surroundings. When pushing a box, for example, where the robot places its hand and how hard it pushes affect both the motion of the box and the load its legs must support. To account for these coupled effects before committing to a movement, model predictive position and force control (MPPFC) pairs a sampling-based MPC planner with a pretrained whole-body force--position policy. The planner runs the policy in simulation~\cite{sumo} to predict how the robot and object will respond to alternative hand and base commands. It then sends the first part of the selected command sequence to the same policy, which produces joint targets for the legs, arm and gripper.
 
 \begin{figure}[htbp]\centering
-\caption[Planning and execution in MPPFC]{The diagram shows one control cycle in MPPFC. The planner compares the predicted outcomes of candidate commands, and the whole-body policy converts the selected commands into joint targets.}\label{fig:overview}
-\includegraphics[width=\linewidth]{mppfc_pastel_tone.png}
+\caption[Overview of MPPFC]{The planner compares high-level commands through simulated policy rollouts. The whole-body policy carries out the selected commands, and the resulting motion informs the next plan.}\label{fig:overview}
+\includegraphics[width=\linewidth]{mppfc_overview.png}
 \par{\footnotesize Source: author's illustration.}
 \end{figure}
 
-Figure~\ref{fig:overview} follows one push. The planner takes a snapshot of the robot, box and controller state (1), samples hand and base requests (2) and interpolates between them (3). Each sequence starts from the same snapshot in MuJoCo (4). The planner scores the approach and predicted box motion (5), selects the best eligible sequence tested (6) and uses the top candidates to guide further sampling.
+Figure~\ref{fig:overview} follows the loop from one observation to the next. Given the box pose and its destination, the planner can try a closer approach, a different hand target or a virtual force request. For each alternative, the policy produces joint actions in simulation, allowing the planner to compare where the box would go. The selected commands then pass to the policy for execution. If the box turns during the push, its new pose becomes the starting point for the next decision.
 
-The first five requests pass to the policy (7), which uses recent observations (8) to set joint targets (9). Contact evolves in MuJoCo (10), giving the planner a new starting point. Section~\ref{sec:pfpolicy} explains how the policy produces the motion in this cycle. Section~\ref{sec:planner} then shows how the planner uses it to compare possible interactions.
+Two parts of this loop determine which interactions the robot can perform. Section~\ref{sec:pfpolicy} describes the policy that turns hand and base commands into whole-body motion. Section~\ref{sec:planner} explains how the planner uses those motions to choose the next command sequence for a given task.
 
 \section{Whole-Body Position--Force Policy}\label{sec:pfpolicy}
 The starting point for each prediction is the pretrained policy. When the planner asks Spot to step forward and reach for a box, the policy determines where the hand meets the box and how the legs support the push. The choice of policy therefore matters as much during a forecast as it does when the robot executes the push. For Spot, we adapted a position--force control method developed for the B2-Z1 and G1 platforms~\cite{unifp} to the robot's hand workspace and joint drives, and selected disturbance ranges for its torso and finger during training. Appendix~\ref{app:evidence} identifies the checkpoint used throughout.
@@ -51,46 +51,144 @@ For the planner to use the same policy for pushing, towing and other tasks, the 
 
 Spot first learned to walk and reach, then practiced the same motions with virtual force commands and independently applied loads (1--3). Across parallel environments, each robot pursued its own tracking target under different physical conditions (4--7). The resulting motion histories and rewards supplied experience for policy optimization, while simulator labels supervised the state estimator (8--11). Once training ended, the planner used the frozen encoder and actor to generate joint actions (12).
 
-\subsubsection{Commands, Disturbances and Randomization}
+\subsubsection{Training Commands, Tracking Rewards and Domain Randomization}
 
-To teach the policy to reach from a moving base, the Isaac Lab environment~\cite{isaaclab} paired each hand target with a forward speed, a lateral speed and a yaw rate on level ground. Sampling zero base velocity for some targets also gave the robot practice reaching from a standstill. During walking, a phase signal provided a timing reference for the trot. At either the finger or the torso, the environment could issue a virtual force request, physically disturb the link, or do both on independent schedules. The policy thus encountered both a request to change posture under its own weight and an unannounced load that disturbed its motion.
+During training in Isaac Lab~\cite{isaaclab}, the robot received a hand target together with forward, lateral and turning speeds. Some reaches began at a standstill, while others required the robot to follow its trot clock. In either case the environment could request a virtual force at the hand or torso, apply an unannounced load there, or do both independently.
 
-Three principal rewards scored horizontal base velocity, yaw rate and hand position against the command references, using Eqs.~\eqref{eq:hand-target} and~\eqref{eq:base-target} for the two force-dependent targets. Penalties on changes in joint action, joint speed, torque and unwanted contacts accompanied rewards for gait timing and survival. The distal link could therefore move toward a displaced hand target through coordinated changes of leg and arm posture. The tracking reward required no estimate of the force subsequently delivered to an object.
+After each action, the simulator compared the hand position with the target for that command and load. Substituting the spring offset from Eq.~\eqref{eq:hand-target} gives the hand tracking error $e_p$ and its unweighted reward $r_{\mathrm{ee}}$,
+\begin{equation}
+\begin{aligned}
+ e_p &= \left\|p^{\mathrm{actual}} -
+ \left(p^{\mathrm{cmd}}+\frac{F_{\mathrm{ee}}^{\mathrm{cmd}}+F_{\mathrm{ee}}^{\mathrm{ext}}}{K_d}\right)\right\|_1,\\
+ r_{\mathrm{ee}} &= \exp\!\left(-\frac{2e_p}{1\,\mathrm{m}}\right).
+\end{aligned}
+\label{eq:training-hand-reward}
+\end{equation}
+The error sums the absolute position errors along the three heading-aligned axes. With both force inputs at zero, the highest score occurs at the nominal hand position. A forward force command moves that maximum forward, even in free space. This is how the policy learned to respond to the force input without a contact force measurement in the tracking reward.
 
-The Spot adaptation used leg position gains of 120~N\,m/rad to support the robot at its reference height. The hand's spherical radius was restricted to 0.15--0.55~m. At full curriculum strength, virtual forces could reach 40~N per component at the hand and 30~N at the base. External disturbances had a separate 25~N component limit, with the vertical base disturbance scaled by 0.1. Training also varied body masses, torso center of mass, friction and actuator strength. The later manipulation objectives, such as leaving a box settled or withdrawing from an upright cone, were supplied by the planner.
+For the base, the force shifts the velocity that earns the highest reward. Outside the standing deadband, substituting the damping offset from Eq.~\eqref{eq:base-target} gives the planar velocity error and its unweighted reward,
+\begin{equation}
+\begin{aligned}
+ e_v &= \left\|v^{\mathrm{actual}} -
+ \left(v^{\mathrm{cmd}}+\frac{(F_{\mathrm{base}}^{\mathrm{cmd}}+F_{\mathrm{base}}^{\mathrm{ext}})_{xy}}{D_d}\right)\right\|_2,\\
+ r_v &= \exp\!\left[-\left(\frac{e_v}{0.5\,\mathrm{m/s}}\right)^2\right].
+\end{aligned}
+\label{eq:training-base-reward}
+\end{equation}
+Inside the deadband defined in Section~\ref{sec:match}, the target becomes zero, so the same reward uses $e_v=\|v^{\mathrm{actual}}\|_2$. Turning is scored separately through the absolute yaw-rate error $e_\omega$. Table~\ref{tab:training-rewards} shows how these tracking rewards competed with the cost of abrupt joint actions. For the gait term, $n_{\mathrm{match}}$ and $n_{\mathrm{miss}}$ count feet whose measured contact agrees or disagrees with the expected gait phase. At each policy step, Isaac Lab sums the weighted terms and scales the sum by the control interval of 0.02~s. A reach can thus improve the score through coordinated arm and leg motion while still incurring a penalty if the corresponding joint commands change abruptly.
+
+\input{tables/training_rewards}
+
+Following the same target can require different joint actions when the robot carries more weight or has less grip. For Spot, the nominal leg position gain was 120~N\,m/rad and sampled reaches lay between 0.15 and 0.55~m from the hand-command origin. At reset, the environment varied the physical parameters in Table~\ref{tab:training-randomization}. A heavier torso changed the load carried by the legs, for example, while the friction draw set both static and dynamic friction on the robot's contact shapes. Within an episode, separate velocity pushes added a speed increment between $-0.8$ and $+0.8$~m/s on each horizontal axis at intervals of 6--12~s. These pushes changed the robot's motion directly.
+
+\input{tables/training_randomization}
+
+\FloatBarrier
 
 \subsubsection{Optimization and Force Curriculum}
-The reference run trained an asymmetric actor--critic with proximal policy optimization (PPO)~\cite{ppo}. The actor sampled joint actions from a Gaussian distribution whose mean depended only on its command and proprioceptive history. The critic estimated the value of the state using three 153-value privileged frames, which included quantities such as realized hand position, disturbance buffers and contact state. After each collection of 24 decisions in 4,096 parallel environments, PPO updated the networks over five epochs with four minibatches per epoch. The configuration used a clipping parameter of 0.2, discount factor of 0.99 and advantage-estimation parameter of 0.95. A separate supervised update trained the history encoder and an auxiliary decoder to recover four groups of simulator labels. The two objectives encouraged the history to support both control and estimation.
+The tracking rewards gave the policy a way to judge a reach or a step. Proximal policy optimization (PPO) used those rewards to adjust how the actor chose its next joint action~\cite{ppo}. During training, the actor sampled actions from a Gaussian distribution conditioned on its commands and proprioceptive history. The critic could also observe the actual hand position, applied disturbances and contact state. Its estimate of future reward provided a baseline for judging whether a sampled action had worked better than expected. Table~\ref{tab:training-ppo} gives the rollout and update settings. Alongside PPO, a supervised update trained the history encoder and its decoder to estimate motion and disturbances from the same observations available to the actor.
 
-The force curriculum let the policy first learn balance, walking and reaching. Force events began at iteration 1,500. Their amplitude bounds then increased linearly to full strength at iteration 4,500. The weights distributed at iteration 5,300 thus include about 800 iterations at full strength. The checkpoint record traces this run to the parent research codebase on one NVIDIA A40 and reports approximately 24 hours of training. Figure~\ref{fig:training} shows the recorded tracking terms as the command distribution changed. The checkpoint was retained for all planning experiments. A later Isaac Lab 3.0 port preserved the delayed-drive behavior and PhysX force-integration setting used to evaluate those weights. The native predictor then reproduced the observation and actuation interfaces in MuJoCo.
+\input{tables/training_ppo}
+\FloatBarrier
+
+Before Spot could respond to a force request during a reach, it had to learn how to move its arm while keeping its footing. The curriculum therefore began with standing, walking and reaching, then introduced virtual force commands and independently applied loads. Table~\ref{tab:force-curriculum} shows how their sampling ranges grew. As the ranges widened, a familiar hand position or walking speed could call for a different response, because the force inputs shifted the rewarded target. The tracking objective stayed the same throughout. Object-level decisions, such as when to stop pushing a box or release a cone, entered later through the planner.
+
+\input{tables/force_curriculum}
+
+Figure~\ref{fig:training} shows the recorded tracking rewards across these phases. The checkpoint used in all planning experiments came from the end of the full-strength phase, after approximately 24 hours of training on one NVIDIA A40. The later Isaac Lab 3.0 port preserved the delayed drives and PhysX force-integration setting used to evaluate those weights. The native MuJoCo predictor reproduced the observation and actuation interfaces so that the same policy could run inside each forecast.
 
 \plate{training}{Tracking rewards during policy training}{Tracking terms recorded during the original PPO run. Shading marks the interval over which force amplitudes increased. Each line is a logged reward contribution. The vertical marker identifies the checkpoint used for planning.}{archived training log, run \texttt{e9zgikae}}
 
+\FloatBarrier
+
 \subsection{Inference at a Policy Tick}
 
-\diag{policy}{Inference and offline decoding}{The current frame reaches the actor both directly and through the history encoder. The decoder reads the same latent offline. Object state and measured contact enter the planner separately.}
-Let $o_t\in\mathbb{R}^{79}$ be the pre-action observation after the new command has been issued. A first-in, first-out window $H_t=(o_{t-31},\ldots,o_t)$ starts with zeros for unavailable frames. The policy computes
+Once training is complete, the planner can ask the policy to reach toward a box and predict how Spot will move. Figure~\ref{fig:policy} follows that request through one policy tick. The same encoder and actor run in every prediction and again when the selected command is executed.
+
+\begin{figure}[htbp]\centering
+\caption[Policy inference and offline state estimation]{The Spot policy combines the current observation with a summary of recent motion to produce joint actions. The dashed branch shows where the state estimator reads that summary.}\label{fig:policy}
+\includegraphics[width=\linewidth]{policy_inference.jpg}
+\par{\footnotesize Source: author's illustration.}
+\end{figure}
+\FloatBarrier
+
+At the start of a tick, the controller combines the planner's latest command with the robot's measurements to form the observation $o_t$ (step~1 in Figure~\ref{fig:policy}). Table~\ref{tab:obs} lists its components in the order the policy receives them. The first 64 entries describe the robot's motion, its previous joint action and the phase of its gait. The final 15 encode the command, including three unused hand-orientation entries fixed at zero. During a push, the planner sees the box and its goal. The actor receives the requested motion and force through these command entries and senses the effects of contact through the robot's subsequent motion. To retain that sequence, the controller appends the frame to a rolling history (step~2), initially padded with zeros,
 \begin{equation}
- z_t=E_\theta(\operatorname{vec} H_t),\qquad
- a_t=\pi_\theta(o_t,z_t),\qquad \hat y_t=D_\theta(z_t).
+ H_t = [o_{t-31},\ldots,o_t] \in \mathbb{R}^{32\times79}.
+\end{equation}
+
+\input{tables/policy_observation}
+
+A single frame shows the current posture. The sequence also records how that posture changed after earlier commands. In steps~3 and~4, the encoder $E_\theta$ reads the frames in chronological order as one flattened input and summarizes them in a learned vector,
+\begin{equation}
+ z_t = E_\theta(H_t) \in \mathbb{R}^{64}.
+\end{equation}
+
+The upper arrow in Figure~\ref{fig:policy} carries the newest frame directly to the actor (step~5). Concatenating that frame with the latent gives the actor access to the current request as well as the robot's recent response. During inference it returns the mean joint action of the trained policy,
+\begin{equation}
+ a_t = \pi_\theta\big([o_t,z_t]\big) \in \mathbb{R}^{19}.
  \label{eq:policy}
 \end{equation}
-The encoder condenses the 32 frames (2,528 values) into a 64-value latent. The actor combines this summary with the current frame and returns the mean of its 19 joint actions. Both networks have hidden layers of widths 512, 256 and 128 with ELU activations and linear outputs. During training, a decoder with hidden layers of widths 128 and 64 also used the latent to estimate torso velocity, spherical hand position and the two disturbance vectors. This auxiliary task helped shape the encoder. Only the encoder and actor are needed to drive Spot, so their deterministic computation forms a single float32 ONNX graph (opset 18). Chapter~\ref{ch:policy} evaluates the decoder's twelve outputs offline through a separate graph.
+The resulting action (step~6) sets one offset for each of the twelve leg joints, six arm joints and the gripper. Table~\ref{tab:action} maps all 19 outputs to their joints in the same order used for the joint measurements and previous action in Table~\ref{tab:obs}. For joint $j$, the controller clips the action and converts it to a position target in radians,
+\begin{equation}
+ q^{\mathrm{ref}}_{t,j} = q^{\mathrm{default}}_j + 0.25\,\operatorname{clip}(a_{t,j},-100,100).
+\end{equation}
+The drives receive these targets and MuJoCo advances four physics steps. The next observation then records how the robot responded to this reach.
 
-During a push the actor senses contact through changes in the robot's motion. Each frame records roll and pitch, body angular velocity, joint displacements and velocities, the previous action and gait phase. The 15 command entries in Figure~\ref{fig:overview} contain three base rates, three spherical hand coordinates, three hand-orientation entries fixed at zero and two three-component force vectors. This leaves twelve values in the native command. The planner sees the box and its goal, but the actor learns of the intended push only through this command. Appendix~\ref{app:contract} gives the observation layout and scales.
+\input{tables/policy_action}
 
-Consider the first tick of a forward push. The controller expresses the requested hand point relative to the current base, inserts it and any force request into the newest frame, and shifts the observation history. The network returns one action for each of the twelve leg joints, six arm joints and the finger. A clipped action $a_{t,j}$ becomes a target $q^{\mathrm{ref}}_{t,j}=q^{\mathrm{default}}_j+0.25a_{t,j}$ in radians. The target enters the delayed drives for four physics substeps. Only at the next policy tick does the history include the observed response to this push.
+The dashed arrow leads from the same latent to the decoder of the concurrent state estimator (step~7). During training, simulator labels taught the decoder $D_\theta$ to estimate quantities that the actor could only infer from motion,
+\begin{equation}
+ \hat{y}_t = D_\theta(z_t) \in \mathbb{R}^{12}.
+ \label{eq:policy-decoder}
+\end{equation}
+Its outputs represent torso velocity, hand position in spherical coordinates and the two three-component disturbance vectors applied during training. The actor uses the latent directly. For the planner’s policy-in-the-loop rollouts and deployment, we exported the trained encoder and actor as a single ONNX model that maps observation history to joint actions. A separate export also provides the decoder’s state estimates. Table~\ref{tab:inference-networks} gives the layer dimensions for both paths.
 
+\input{tables/inference_networks}
+\FloatBarrier
+
+\needspace{8\baselineskip}
 \section{High-Level Predictive Planner}\label{sec:planner}
-One policy tick converts a request into joint targets. The planner must look farther ahead to decide which request to issue in the first place. During a push it can move the hand relative to the box, change the base rates and, when enabled, request a hand force along the goal direction. During a tow the hitch transmits the load, so the hand stays neutral while the planner varies base motion and, optionally, horizontal base force. In both cases the search covers only the command components that the task makes available.
+The whole-body policy described in Section~\ref{sec:pfpolicy} can coordinate a step and a reach toward the box. Several such movements may bring the hand into contact, yet only some will send the box toward its goal. The high-level planner chooses among them by predicting what happens after contact, then revisits that choice as the box moves.
 
-\subsection{Sampling and Interpolating Command Sequences}
+Suppose the box has turned during a push and its nearest face now lies at an angle to the goal. The policy can carry out another forward reach, but the planner must decide whether to continue pushing or to step across and approach that face from a different angle. Figure~\ref{fig:planner-cycle} expands the planning loop of Figure~\ref{fig:overview} to show how MPPFC makes that choice before committing the robot to either motion.
+
+\begin{figure}[htbp]\centering
+\caption[One planning and execution cycle]{The planner samples command sequences, predicts their consequences and scores each eligible rollout. The first part of the selected sequence passes to the whole-body policy for execution.}\label{fig:planner-cycle}
+\includegraphics[width=\linewidth]{mppfc_pastel_tone.png}
+\par{\footnotesize Source: author's illustration.}
+\end{figure}
+\FloatBarrier
+
+For the comparison to be meaningful, both approaches must start with the box at the same angle and the robot at the same point in its stride. The planner therefore copies the current physical state together with the policy history and the targets queued in the drives (1). It samples hand and base requests at a few points over the horizon (2) and interpolates between them (3). Each sequence then runs from its own copy of that snapshot. As the policy moves the robot in MuJoCo, contact determines whether the hand misses the box, turns it or moves it toward the goal (4).
+
+The planner scores the predicted approach and box motion (5). The best-scoring eligible candidates guide subsequent sampling, while the lowest-cost sequence actually evaluated supplies the commands for execution (6). Only its first five requests are issued (7). On each of those ticks, the policy reads the current request and recent robot motion (8), produces joint targets (9) and drives the execution model forward (10). By the next planning update, the observed result of the push can justify a different approach.
+
+The task determines both what the planner can vary and how it judges the result. During a push it can change the hand target, base motion and, when enabled, the hand-force request along the goal direction. During a tow the hitch carries the load, so the hand stays neutral while the planner varies the base commands. The following subsections develop these choices in order, from constructing a candidate sequence (Section~\ref{sec:command-sequences}) through predicting its motion (Section~\ref{sec:policy-rollouts}) to scoring that motion for the task (Section~\ref{sec:task-costs}).
+
+\subsection{Sampling and Interpolating Command Sequences}\label{sec:command-sequences}
 \subsubsection{Cross-Entropy Sampling}
-A candidate is specified at a small set of times, called knots. The cross-entropy method (CEM)~\cite{cem} draws the free knot coordinates from a Gaussian with a separate mean and standard deviation per coordinate. Sampling takes place in normalized coordinates. In addition to random draws, the batch includes the shifted incumbent and fitted mean. All pass through the same anchoring and command limits before prediction.
+To explore different ways of pushing a box, the planner varies the hand target, the base motion and, when enabled, the virtual force request. It uses the cross-entropy method (CEM)~\cite{cem} to sample command values at a few points along the horizon, called knots. Each free coordinate $k$ is sampled in normalized units from a Gaussian with mean $\mu$ and standard deviation $\sigma$,
+\begin{equation}
+  k \sim \mathcal{N}(\mu,\sigma^2).
+  \label{eq:cem-draw}
+\end{equation}
+As Figure~\ref{fig:sampling} shows, interpolating between the bounded knots gives a sequence of commands that the whole-body policy can follow in MuJoCo.
 
-\diag{sampling}{Candidate construction and selection}{The shifted winner and fitted mean also enter the batch. Elite moments set the sampling distribution. The command used for execution belongs to a trajectory that was actually scored.}
+\begin{figure}[htbp]\centering
+\caption[Candidate construction and selection]{CEM sampling and selection of a high-level command sequence for one planning update.}\label{fig:sampling}
+\includegraphics[width=\linewidth]{cem_sampling.png}
+\par{\footnotesize Source: author's illustration.}
+\end{figure}
 
-The best samples serve two purposes. For the next search, CEM takes the mean and componentwise standard deviation of the lowest-cost eligible knots and clips each standard deviation to $[0.12,0.8]$. The general box planner uses two elites. The cone planner uses three and allows more sampling noise toward the end of the horizon. For execution, however, averaging two successful reaches could put the hand between their contact points. The planner therefore keeps the best sequence that it actually tested. In the frozen experiments it evaluated one iteration per planning update, then shifted the incumbent and the fitted distribution forward by the executed duration to start the next search.
+The task cost scores each rollout according to the motion it produces. For a box push, this lets the planner compare how far each reach moves the box toward its goal. The lowest-cost eligible sequences guide the next round of sampling.
+\begin{equation}
+  (\boldsymbol{\mu},\Sigma) \leftarrow
+  \bigl(\operatorname{mean}(u_{\mathrm{elite}}),\,
+        \operatorname{diag}(\operatorname{var}(u_{\mathrm{elite}}))\bigr).
+  \label{eq:cem-update}
+\end{equation}
+Here $u_{\mathrm{elite}}$ contains the command knots from those rollouts. Their mean centers the next search on commands that scored well, and their variance sets the sampling spread for each coordinate within preset limits. The planner executes the first five commands of the best sequence it tested, then replans from the observed state.
 
 \subsubsection{Piecewise-Linear Interpolation and Command Limits}
 The knots lie at the start, midpoint and end of the horizon. Between adjacent knots $k_j$ and $k_{j+1}$ at times $\tau_j$ and $\tau_{j+1}$, the request at a policy tick is
@@ -98,9 +196,11 @@ The knots lie at the start, midpoint and end of the horizon. Between adjacent kn
  u(t)=(1-\alpha)k_j+\alpha k_{j+1},\qquad
  \alpha=\frac{t-\tau_j}{\tau_{j+1}-\tau_j}.
 \end{equation}
-Here $t$ is time from the planning boundary. The first knot is anchored to the last executed request. The later hand-position knots can vary independently. Each compact base-rate or force coordinate ramps to one sampled value and holds it. The last value extends beyond the horizon when shifting a plan. Bounds on adjacent knots limit hand travel to 0.5~m/s, base-rate changes to 0.8 per second in each rate's units, and force changes to 80~N/s. In the frozen general suite the box planner evaluates 24 candidates over 25 policy ticks, the cone planner 16 over 50 ticks, and the towing planner 24 over 50 ticks. Only the first five ticks of the winning sequence are executed.
+Here $t$ is the time since the start of the plan. Each candidate begins with the last command sent to the policy. For a box push, the planner can place the midpoint hand target near the box face and the final target farther along the intended push direction. For each base velocity or virtual force component, it chooses just one new value. The command changes linearly to that value over the first half of the horizon and stays there for the second half.
 
-\diag{timing}{Prediction horizon and executed prefix}{A box update evaluates 25 policy ticks. Bottom marks are separated by 20~ms. Upper marks subdivide the executed prefix into 5~ms physics steps. The cone and tether horizons extend to 1~s.}
+To keep successive requests within the command limits, the planner bounds how far the hand target can move and how quickly the base velocity and virtual force can change between knots. At each update, it compares $N$ candidate sequences over the prediction horizon and executes the opening portion of the selected sequence (Figure~\ref{fig:timing}). Table~\ref{tab:planner-budget} gives the sampling budget and horizon used for each benchmark task.
+
+\diag{timing}{Prediction horizon and executed prefix}{During a box push, the planner executes the shaded part of the selected sequence before replanning. The lower marks indicate policy updates and the finer upper marks indicate physics steps.}
 
 \subsubsection{Position-Only and Force-Conditioned Requests}
 
@@ -110,7 +210,7 @@ The same sampling procedure lets us ask whether the planner gains anything by is
 
 For mobile pushing and cone uprighting, base rates are capped at $\pm0.35$ and $\pm0.22$~m/s and yaw rate at $\pm0.5$~rad/s. Training permits up to 40~N per hand component and 30~N per base component. The cone search can vary yaw-relative vertical or all three hand-force components. The box uses a signed horizontal force along the world goal direction, converted at each tick. A requested ray is shortened at the first workspace boundary, including an interior radial or elevation extremum. Applying the same shortening before producing B or C prevents an infeasible matched target at the boundary. In 512 projection checks at one rotated pose, the maximum discrepancy between matched world targets was 0.089 micrometres. Towing constrains the planar force norm to 30~N and bounds both nominal and displaced velocity. A common limit on requested slew cannot guarantee continuous issued forces as a moving base changes the reachable workspace.
 
-\subsection{Predictive Policy Rollouts}
+\subsection{Predictive Policy Rollouts}\label{sec:policy-rollouts}
 \subsubsection{Branching the Policy and Physics Together}
 A command sequence has no task score until the simulator predicts the response of the robot and object. All candidates branch at the same decision boundary (Figure~\ref{fig:snapshot}). Two copies of the same robot pose can produce different next actions if their policy histories or queued actuator targets differ.
 

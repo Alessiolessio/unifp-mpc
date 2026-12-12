@@ -1,0 +1,13 @@
+% !TeX root = ../main.tex
+\begin{table}[htbp]\centering
+\caption[Force curriculum during policy training]{Maximum absolute force component (N) during training. Arrows indicate a linear increase in the sampling bound. Each active event draws its own force within that bound.}\label{tab:force-curriculum}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+& \multicolumn{2}{c}{Virtual command} & \multicolumn{3}{c}{Applied disturbance}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-6}
+PPO iteration & Hand & Base & Hand & Base $x,y$ & Base $z$\\\midrule
+Before 1,500 & 0 & 0 & 0 & 0 & 0\\
+1,500 to 4,500 & $0\to40$ & $0\to30$ & $0\to25$ & $0\to25$ & $0\to2.5$\\
+4,500 to 5,300 & 40 & 30 & 25 & 25 & 2.5\\\bottomrule
+\end{tabular}
+\par{\footnotesize Source: Spot force-event configuration and checkpoint record (Appendix~\ref{app:evidence}).}
+\end{table}

@@ -1,0 +1,11 @@
+% !TeX root = ../main.tex
+\begin{table}[htbp]\centering
+\caption[Network dimensions of the Spot policy]{Network dimensions for one policy decision. All three networks use fully connected hidden layers with exponential linear unit (ELU) activations and a linear output layer.}\label{tab:inference-networks}
+\begin{tabular}{@{}lrlr@{}}\toprule
+Module & Input width & Hidden layer widths & Output width\\\midrule
+History encoder & 2,528 & $512\to256\to128$ & 64\\
+Actor & 143 & $512\to256\to128$ & 19\\
+CSE decoder & 64 & $128\to64$ & 12\\\bottomrule
+\end{tabular}
+\par{\footnotesize Source: Spot policy implementation and exported inference graphs (Appendix~\ref{app:evidence}).}
+\end{table}

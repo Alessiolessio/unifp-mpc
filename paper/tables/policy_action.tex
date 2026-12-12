@@ -1,0 +1,17 @@
+% !TeX root = ../main.tex
+\begin{table}[htbp]\centering
+\caption[Components of the policy action]{The 19 actor outputs in policy order. Within each index range, the joint names read from left to right. The leg prefixes denote front left (fl), front right (fr), hind left (hl) and hind right (hr).}\label{tab:action}
+\begin{tabular}{@{}lll@{}}\toprule
+Indices & Joint group & Joint names in output order\\\midrule
+0 & Shoulder & \texttt{arm\_sh0}\\
+1--4 & Hip roll & \texttt{fl\_hx, fr\_hx, hl\_hx, hr\_hx}\\
+5 & Shoulder & \texttt{arm\_sh1}\\
+6--9 & Hip pitch & \texttt{fl\_hy, fr\_hy, hl\_hy, hr\_hy}\\
+10 & Elbow & \texttt{arm\_el0}\\
+11--14 & Knee & \texttt{fl\_kn, fr\_kn, hl\_kn, hr\_kn}\\
+15 & Elbow & \texttt{arm\_el1}\\
+16--17 & Wrist & \texttt{arm\_wr0, arm\_wr1}\\
+18 & Gripper finger & \texttt{arm\_f1x}\\\bottomrule
+\end{tabular}
+\par{\footnotesize Source: Spot joint mapping used by the native controller.}
+\end{table}

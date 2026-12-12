@@ -1,0 +1,16 @@
+% !TeX root = ../main.tex
+\begin{table}[htbp]\centering
+\caption[PPO settings for the Spot policy]{PPO settings for one training iteration of the Spot policy. Each parallel environment contributes a short sequence of policy decisions to the same batch.}\label{tab:training-ppo}
+\begin{tabular}{@{}lr@{}}\toprule
+Setting & Value\\\midrule
+Parallel environments & 4,096\\
+Decisions per environment & 24\\
+Epochs per rollout batch & 5\\
+Minibatches per epoch & 4\\
+Policy ratio clipping parameter & 0.2\\
+Discount factor $\gamma$ & 0.99\\
+Advantage estimation parameter $\lambda$ & 0.95\\
+Critic input (frames $\times$ values per frame) & $3\times153$\\\bottomrule
+\end{tabular}
+\par{\footnotesize Source: Spot runner configuration and checkpoint record (Appendix~\ref{app:evidence}).}
+\end{table}

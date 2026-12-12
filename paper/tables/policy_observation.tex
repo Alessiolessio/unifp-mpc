@@ -1,0 +1,21 @@
+% !TeX root = ../main.tex
+\begin{table}[htbp]\centering
+\caption[Components of the policy observation]{One observation frame, in policy input order. Indices start at zero. The last column gives the multiplier applied before clipping.}\label{tab:obs}
+\begin{tabular}{@{}lrlr@{}}\toprule
+Indices & Count & Quantity & Scale\\\midrule
+0--1   & 2  & Base roll and pitch (rad) & 1\\
+2--4   & 3  & Base angular velocity in body axes (rad/s) & 0.25\\
+5--23  & 19 & Joint positions relative to the default pose (rad) & 1\\
+24--42 & 19 & Joint velocities (rad/s) & 0.05\\
+43--61 & 19 & Previous clipped action for each joint & 1\\
+62--63 & 2  & Sine and cosine of gait phase (period 0.64~s) & 1\\\midrule
+64--65 & 2  & Commanded forward and lateral speeds (m/s) & 2\\
+66     & 1  & Commanded yaw rate (rad/s) & 0.25\\
+67--69 & 3  & Hand target radius (m), elevation and azimuth (rad) & 1\\
+70--72 & 3  & Reserved hand orientation (always zero) & ---\\
+73--75 & 3  & Virtual hand force in heading-aligned axes (N) & 0.01\\
+76--78 & 3  & Virtual base force in heading-aligned axes (N) & 0.01\\\midrule
+Total & 79 & & \\\bottomrule
+\end{tabular}
+\par{\footnotesize Source: native policy input construction and Spot training configuration.}
+\end{table}

@@ -1,0 +1,14 @@
+% !TeX root = ../main.tex
+\begin{table}[htbp]\centering
+\caption[Physical parameters randomized during training]{Physical parameters sampled uniformly at environment reset. Mass offsets are additive. Multipliers apply to nominal values.}\label{tab:training-randomization}
+\begin{tabular}{@{}lll@{}}\toprule
+Parameter & Range & Applied to\\\midrule
+Added torso mass & $[0,7]$ kg & Torso link\\
+Center-of-mass offset & $[-0.10,0.10]$ m & Each torso axis\\
+Added hand mass & $[0,0.20]$ kg & Finger link\\
+Leg mass multiplier & $[0.80,1.20]$ & Each leg link independently\\
+Contact friction coefficient & $[0.30,2.00]$ & One value for all robot shapes\\
+Motor gain multiplier & $[0.85,1.15]$ & Both PD gains of each joint\\\bottomrule
+\end{tabular}
+\par{\footnotesize Source: archived Spot reset configuration and event functions (Appendix~\ref{app:evidence}).}
+\end{table}

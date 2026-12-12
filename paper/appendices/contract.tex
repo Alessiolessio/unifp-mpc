@@ -2,30 +2,8 @@
 \chapter{Policy and actuator contract}\label{app:contract}
 Table~\ref{tab:obs} specifies zero-based indices of the current frame. Each decision discards the oldest frame and appends the newly constructed one. At reset the first input contains 31 all-zero frames followed by one measured frame. The orientation entries of the hand command remain zero. Elements of the observation and final actor action are clipped to the range $[-100,100]$. Neither clipping operation defines a physical torque limit.
 
-\begin{table}[htbp]\centering\caption{Observation groups in one 79-value frame before stacking.}\label{tab:obs}
-\begin{tabular}{lll}\toprule Indices & Physical content & Input scaling\\\midrule
-0--1 & Root roll, pitch (rad) & 1\\
-2--4 & Body angular velocity (rad/s) & 0.25\\
-5--23 & Joint displacement from default (rad) & 1\\
-24--42 & Joint velocity (rad/s) & 0.05\\
-43--61 & Previous applied policy action & 1\\
-62--63 & Sine, cosine of gait clock & Period 0.64~s\\
-64--65 & Requested planar speeds (m/s) & 2\\
-66 & Requested yaw rate (rad/s) & 0.25\\
-67--69 & Radius (m), elevation, azimuth (rad) & 1\\
-70--72 & Hand orientation channels & Zero\\
-73--75 & Virtual hand force (N), yaw axes & 0.01\\
-76--78 & Virtual base force (N), yaw axes & 0.01\\\bottomrule\end{tabular}
-\par{\footnotesize Source: native world step and training observation configuration.}\end{table}
+Table~\ref{tab:action} gives the joint order shared by the actor output and the relative position, velocity and previous-action entries in the observation. The MuJoCo model groups complete legs before the arm, so the controller resolves transmissions, joint positions and velocities by name. Body quaternions are represented as $wxyz$ in MuJoCo and $xyzw$ at the IsaacLab 3 interface.
 
-The order of the 19 policy coordinates below applies separately to relative position, velocity, previous action and output. The MuJoCo model groups complete legs before the arm; transmissions, joint positions and velocities are resolved by name. Body quaternions are represented as $wxyz$ in MuJoCo and $xyzw$ at the IsaacLab 3 interface.
-\begin{center}\small\begin{tabular}{rlllll}\toprule
-Starting index & \multicolumn{5}{l}{Successive joint names in policy order}\\\midrule
-0 & arm\_sh0 & fl\_hx & fr\_hx & hl\_hx & hr\_hx\\
-5 & arm\_sh1 & fl\_hy & fr\_hy & hl\_hy & hr\_hy\\
-10 & arm\_el0 & fl\_kn & fr\_kn & hl\_kn & hr\_kn\\
-15 & arm\_el1 & arm\_wr0 & arm\_wr1 & arm\_f1x &\\\bottomrule
-\end{tabular}\end{center}
 The policy reference posture uses front/hind hip pitch 0.9/1.1~rad, knees $-1.5$~rad and hip roll of magnitude 0.1~rad. The arm and finger armatures are 0.01 and 0.001~kg\,m$^2$, respectively. The delayed position ring suffices for zero velocity targets and feedforward efforts.
 
 The hand command uses radius $\rho$, elevation $\theta$ above the horizontal and azimuth $\phi$ from the forward axis (Figure~\ref{fig:frames}). For the Cartesian error calculation in Chapter~\ref{ch:policy}, the hand position relative to the command origin, expressed in heading-aligned axes, is
